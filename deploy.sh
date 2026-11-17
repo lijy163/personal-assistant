@@ -31,16 +31,6 @@ env_value() {
   grep -E "^${1}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- || true
 }
 
-export CODEX_DEBIAN_MIRROR="${CODEX_DEBIAN_MIRROR:-$(env_value CODEX_DEBIAN_MIRROR)}"
-export CODEX_NPM_REGISTRY="${CODEX_NPM_REGISTRY:-$(env_value CODEX_NPM_REGISTRY)}"
-export HOST_PROXY_URL="${HOST_PROXY_URL:-$(env_value HOST_PROXY_URL)}"
-export CONTAINER_PROXY_URL="${CONTAINER_PROXY_URL:-$(env_value CONTAINER_PROXY_URL)}"
-export SHELLCRASH_NETWORK_NAME="${SHELLCRASH_NETWORK_NAME:-$(env_value SHELLCRASH_NETWORK_NAME)}"
-export NO_PROXY="${NO_PROXY:-$(env_value NO_PROXY)}"
-CODEX_DEBIAN_MIRROR="${CODEX_DEBIAN_MIRROR:-http://mirrors.cloud.tencent.com}"
-CODEX_NPM_REGISTRY="${CODEX_NPM_REGISTRY:-https://registry.npmmirror.com}"
-export CODEX_DEBIAN_MIRROR CODEX_NPM_REGISTRY HOST_PROXY_URL CONTAINER_PROXY_URL SHELLCRASH_NETWORK_NAME NO_PROXY
-
 cd "$PROJECT_DIR"
 
 compose() {
@@ -61,10 +51,6 @@ print_diagnostics() {
 
   log "Nginx 日志 nginx（最近 80 行）"
   compose logs --tail=80 nginx || true
-
-  log "Codex Agent 日志（最近 100 行）"
-  compose logs --tail=100 codex-agent || true
-  compose logs --tail=100 codex-public-agent || true
 }
 
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
@@ -81,29 +67,13 @@ fi
 GIT_FETCH_RETRIES="${GIT_FETCH_RETRIES:-5}"
 GIT_LOW_SPEED_LIMIT="${GIT_LOW_SPEED_LIMIT:-100}"
 GIT_LOW_SPEED_TIME="${GIT_LOW_SPEED_TIME:-300}"
-PROXY_PROBE_URL="${PROXY_PROBE_URL:-https://github.com}"
-PROXY_PROBE_TIMEOUT="${PROXY_PROBE_TIMEOUT:-8}"
-
-probe_proxy() {
-  [ -n "$1" ] || return 1
-  curl --proxy "$1" --silent --fail --output /dev/null \
-    --max-time "$PROXY_PROBE_TIMEOUT" "$PROXY_PROBE_URL"
-}
 
 fetch_origin() {
   local attempt delay
-  local -a git_proxy_args=()
-  if [ -n "$HOST_PROXY_URL" ] && probe_proxy "$HOST_PROXY_URL"; then
-    git_proxy_args=(-c "http.proxy=$HOST_PROXY_URL" -c "https.proxy=$HOST_PROXY_URL")
-    log "Git 拉取使用代理 $HOST_PROXY_URL"
-  elif [ -n "$HOST_PROXY_URL" ]; then
-    log "代理 $HOST_PROXY_URL 探测失败（$PROXY_PROBE_URL），本次拉取改用直连"
-  else
-    log "Git 拉取使用直连"
-  fi
+  log "Git 拉取使用直连"
   for attempt in $(seq 1 "$GIT_FETCH_RETRIES"); do
     log "拉取 origin/$BRANCH（第 $attempt/$GIT_FETCH_RETRIES 次）"
-    if git "${git_proxy_args[@]}" -c http.lowSpeedLimit="$GIT_LOW_SPEED_LIMIT" \
+    if git -c http.lowSpeedLimit="$GIT_LOW_SPEED_LIMIT" \
       -c http.lowSpeedTime="$GIT_LOW_SPEED_TIME" \
       fetch --prune origin "$BRANCH"; then
       git merge --ff-only FETCH_HEAD
@@ -128,7 +98,6 @@ log "校验 Docker Compose 配置"
 compose config --quiet
 
 log "构建服务镜像（BuildKit=${DOCKER_BUILDKIT}）"
-log "Codex Agent 构建镜像：Debian=${CODEX_DEBIAN_MIRROR}，npm=${CODEX_NPM_REGISTRY}"
 if ! compose build --progress=plain; then
   print_diagnostics
   fail "Docker 镜像构建失败"
@@ -140,8 +109,8 @@ if ! compose up -d postgres adminer rain7-blog; then
   fail "Docker Compose 基础服务启动失败"
 fi
 
-log "强制替换应用服务（backend、Codex Agent、nginx）"
-if ! compose up -d --force-recreate backend codex-agent codex-public-agent nginx; then
+log "强制替换应用服务（backend、nginx）"
+if ! compose up -d --force-recreate backend nginx; then
   print_diagnostics
   fail "Docker Compose 应用服务启动失败"
 fi
