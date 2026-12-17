@@ -39,6 +39,15 @@ public record BriefMaterial(JdbcTemplate db, CalendarService calendar) {
                         order by coalesce(deadline,plan_time) nulls last, id desc limit 12
                         """,String.class,uid,day.plusDays("EVENING".equals(kind)?2:1).atStartOfDay());
                     sections.add(section("未完成 · 截止时间优先，未设截止则显示计划时间",tasks));
+                    if ("MORNING".equals(kind)) {
+                        var upcoming = db.queryForList("""
+                            select concat(to_char(coalesce(deadline,plan_time),'MM-DD HH24:MI'),' · ',title)
+                            from task_item where user_id=? and archived=false and status in ('NOT_STARTED','IN_PROGRESS')
+                            and coalesce(deadline,plan_time)>=? and coalesce(deadline,plan_time)<?
+                            order by coalesce(deadline,plan_time),id limit 12
+                            """,String.class,uid,day.plusDays(1).atStartOfDay(),day.plusDays(8).atStartOfDay());
+                        sections.add(section("未来七天待办",upcoming));
+                    }
                 }
                 case "CALENDAR" -> {
                     LocalDate date = "EVENING".equals(kind)?day.plusDays(1):day;

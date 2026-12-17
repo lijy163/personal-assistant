@@ -1,5 +1,5 @@
 $ErrorActionPreference='Stop'
-$dir=Join-Path $env:LOCALAPPDATA 'PersonalAssistantBrief'
+$dir='D:\PersonalAssistantOps\Brief'
 [void][IO.Directory]::CreateDirectory($dir)
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'brief-worker.cjs') -Destination $dir -Force
 $node=(Get-Command node.exe).Source
