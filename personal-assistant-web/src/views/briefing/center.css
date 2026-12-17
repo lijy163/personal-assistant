@@ -1,0 +1,18 @@
+.center{max-width:1180px;margin:auto;display:grid;gap:18px;color:#192f45;min-width:0;grid-template-columns:minmax(0,1fr)}
+header,footer,.metrics,.filters{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h2,h3,p{margin:0}h2{font-size:25px;letter-spacing:-.6px;margin-top:5px}h3{font-size:17px}small,p,.metrics{font-size:13px;color:#607387;line-height:1.7}
+em{font:500 13px system-ui;color:#087d73;vertical-align:middle;padding:4px 10px;background:#d9f4ed;border-radius:20px;letter-spacing:0}
+.metrics{padding:13px 18px;border-radius:12px;background:#e9f0f5}.metrics b{color:#203750}
+i{display:inline-block;background:#c3cfda;width:8px;height:8px;border-radius:100%;margin-right:9px}i.online{background:#0ca67f}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article,.panel{padding:21px;background:white;border-radius:16px;border:1px solid #e0e7ef;box-shadow:0 4px 12px #1c445006;min-width:0}
+article{border-top:4px solid #de9940}.TECH{border-top-color:#29988b}.EVENING{border-top-color:#7470b4}
+.time{font:600 36px/1.4 system-ui;letter-spacing:-1.4px;margin:12px 0;font-variant-numeric:tabular-nums}
+footer{margin-top:18px;border-top:1px solid #edf1f6;padding-top:12px;gap:4px}footer .el-button{margin-left:0}
+.panel header{margin-bottom:10px}.run,.message{display:grid;gap:12px;align-items:center;padding:16px 0;border:0;border-bottom:1px solid #edf1f6;font-size:14px;grid-template-columns:minmax(0,1fr) minmax(110px,30%) 92px}
+.run:last-child{border:0}.run>div:last-child{text-align:right}
+.message{grid-template-columns:minmax(0,1fr) auto;background:none;color:inherit;text-align:left;width:100%;cursor:pointer}
+.message:hover{background:#f8fafc}.message p,.message>span:first-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.message .el-tag{justify-self:end}.filters{display:grid;grid-template-columns:155px 140px 1fr;margin-bottom:10px}
+.el-pagination{margin-top:18px;justify-content:center}
+@media(max-width:1000px){.cards{grid-template-columns:1fr}article,.panel{padding:16px}.run{grid-template-columns:minmax(0,1fr) auto}.run>div:last-child{grid-column:1/-1}.run>div:empty{display:none}.filters{grid-template-columns:1fr 1fr}.filters .el-input{grid-column:1/-1}.time{font-size:30px;margin:4px 0}.metrics{gap:5px}.message{gap:6px}}

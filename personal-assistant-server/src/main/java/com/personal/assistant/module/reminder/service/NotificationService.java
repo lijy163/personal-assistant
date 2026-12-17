@@ -49,6 +49,11 @@ public class NotificationService {
     }
 
     public void send(Long userId, Long reminderId, Long channelId, String title, String content) {
+        sendCategorized(userId,reminderId,channelId,title,content,
+                title != null && title.startsWith("深圳天气早报") ? "WEATHER" : "NOTICE");
+    }
+
+    public void sendCategorized(Long userId, Long reminderId, Long channelId, String title, String content, String category) {
         NotificationChannel channel = channels.selectById(channelId);
         if (channel == null || !userId.equals(channel.getUserId()) || !Boolean.TRUE.equals(channel.getEnabled())) {
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "通知通道不可用");
@@ -72,6 +77,9 @@ public class NotificationService {
         } finally {
             NotificationLog log = new NotificationLog();
             log.setUserId(userId);
+            log.setTitle(title);
+            log.setContent(content);
+            log.setCategory(category);
             log.setReminderId(reminderId);
             log.setChannelId(channelId);
             log.setSuccess(success);

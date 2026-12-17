@@ -19,6 +19,7 @@ import java.util.List;
 
 @Component
 public class PatAuthenticationFilter extends OncePerRequestFilter {
+    public static final String BRIEF_PATH = "/api/integrations/briefing";
     public static final String SEND_PATH = "/api/integrations/notifications/send";
     private static final String INGEST_PATH = "/api/devlogs/ingest";
     private static final String BEARER_PREFIX = "Bearer ";
@@ -31,7 +32,7 @@ public class PatAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return !INGEST_PATH.equals(request.getRequestURI()) &&
-                !("POST".equals(request.getMethod()) && SEND_PATH.equals(request.getRequestURI()));
+                !("POST".equals(request.getMethod()) && (SEND_PATH.equals(request.getRequestURI()) || BRIEF_PATH.equals(request.getRequestURI())));
     }
 
     @Override
@@ -40,7 +41,9 @@ public class PatAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (StringUtils.hasText(header) && header.startsWith(BEARER_PREFIX)) {
             String raw = header.substring(BEARER_PREFIX.length());
-            PersonalAccessToken token = SEND_PATH.equals(request.getRequestURI())
+            PersonalAccessToken token = BRIEF_PATH.equals(request.getRequestURI())
+                    ? tokenService.authenticate(raw, "brief:worker")
+                    : SEND_PATH.equals(request.getRequestURI())
                     ? tokenService.authenticate(raw, PersonalAccessTokenService.NOTIFY_SCOPE)
                     : tokenService.authenticate(raw);
             if (token != null) {

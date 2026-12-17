@@ -47,3 +47,4 @@ databaseChangeLog:
   - include: { file: db/changelog/046-create-activity-log.yaml }
   - include: { file: db/changelog/047-extend-checkin-habit.yaml }
   - include: { file: db/changelog/048-weather.yaml }
+  - include: { file: db/changelog/049-briefing.yaml }
