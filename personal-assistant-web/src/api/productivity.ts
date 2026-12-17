@@ -5,7 +5,7 @@ export interface InboxItem{id:number;content:string;suggestedType:string;confirm
 export interface DailyInspiration{content:string;translation:string;imageUrl:string;date:string;source:string;}
 export interface DailyDashboard{todayTaskCount:number;overdueTaskCount:number;pendingReminderCount:number;pendingInboxCount:number;unconfirmedTransactionCount:number;recentDevLogCount:number;activeLearningCount:number;fundFlowAlertCount:number;monthIncome:number;monthExpense:number;generatedAt:string;}
 export interface GeneratedReport{id:number;reportType:string;periodStart:string;periodEnd:string;title:string;markdownContent:string;createdAt:string;}
-export const globalSearch=(keyword:string)=>http.get<unknown,{data:SearchResult[]}>('/search',{params:{keyword}});
+export const globalSearch=(keyword:string,type='')=>http.get<unknown,{data:SearchResult[]}>('/search',{params:{keyword,type}});
 export const listInbox=(status?:string)=>http.get<unknown,{data:InboxItem[]}>('/inbox',{params:{status}});
 export const createInbox=(content:string)=>http.post<unknown,{data:InboxItem}>('/inbox',{content});
 export const collectInbox=(payload:{content:string;tags:string;remark:string;source:string;recordedAt?:string},files:File[])=>{const data=new FormData();Object.entries(payload).forEach(([key,value])=>{if(value)data.append(key,value)});files.forEach(file=>data.append('files',file));return http.post<unknown,{data:InboxItem}>('/inbox/collect',data,{headers:{'Content-Type':'multipart/form-data'},timeout:90000});};

@@ -25,8 +25,8 @@
   </section>
 </template>
 <script setup lang="ts">
-import {ref,onMounted} from 'vue'
-import {useRouter} from 'vue-router'
+import {ref,onMounted,watch} from 'vue'
+import {useRouter,useRoute} from 'vue-router'
 import http from '@/api/http'
 import MarkdownContent from '@/components/MarkdownContent.vue'
 import {labels,dt} from './shared'
@@ -43,6 +43,12 @@ async function load(){
 function reset(){page.value=1;void load()}
 async function open(m:any){detail.value=m;if(!m.read_at){await http.post('/messages/'+m.id+'/read');await load()}}
 async function markAll(){await http.post('/messages/read-all');reset()}
+const route=useRoute()
+watch(()=>route.query.message,async id=>{
+ if(typeof id!=='string'||!/^\d+$/.test(id))return
+ const {data}=await http.get<unknown,{data:any}>('/messages/'+id)
+ await open(data)
+},{immediate:true})
 onMounted(load)
 </script>
 <style scoped src="./center.css"/>

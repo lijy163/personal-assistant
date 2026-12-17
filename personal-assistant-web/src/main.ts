@@ -24,7 +24,11 @@ scheduleRoutePreload(router, [
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
-    const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-    await registration.update();
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+      await registration?.update();
+    } catch {
+      console.warn('离线缓存不可用，继续使用在线模式');
+    }
   });
 }

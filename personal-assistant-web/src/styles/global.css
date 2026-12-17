@@ -970,3 +970,16 @@ button, input, textarea, select { touch-action: manipulation; }
   .login-card { width: 100%; max-width: 420px; padding: 26px 20px; border-radius: 18px; }
   .login-button { min-height: 48px; }
 }
+.el-dialog.capture-dialog,.el-dialog.finder {
+  margin-top: 6dvh;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: max(16px,env(safe-area-inset-bottom));
+}
+.capture-dialog .el-dialog__body,.finder .el-dialog__body {overflow:auto;overscroll-behavior:contain}
+.capture-dialog .el-dialog__footer,.finder .el-dialog__footer {flex-shrink:0}
+@media(max-width:768px){
+  .capture-dialog .el-button,.finder .el-button {min-height:40px}
+  .capture-dialog input {font-size:16px}
+}
