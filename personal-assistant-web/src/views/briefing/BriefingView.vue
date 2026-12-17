@@ -1,7 +1,7 @@
 <template>
   <section class="center">
     <header><div><small>本机 Codex · 北京时间</small><h2>每日简报</h2></div>
-      <div><el-button @click="load">刷新</el-button><el-button type="primary" @click="router.push('/messages')">统一消息中心</el-button></div>
+      <div><el-button @click="router.push('/studio')">AI 工作室</el-button><el-button @click="load">刷新</el-button><el-button type="primary" @click="router.push('/messages')">统一消息中心</el-button></div>
     </header>
     <div class="metrics"><span><i :class="{online}"></i>{{seen?'上次连接 '+dt(seen):'等待本机首次连接'}}</span>
       <span>已启用 <b>{{profiles.filter(x=>x.enabled).length}} / {{profiles.length}}</b></span>

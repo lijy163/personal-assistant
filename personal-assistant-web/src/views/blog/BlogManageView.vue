@@ -2,7 +2,7 @@
   <div class="blog-manage task-page">
     <section class="manage-hero">
       <div><span class="eyebrow">RAIN7 CONTENT STUDIO</span><h2>Rain7 内容管理</h2><p>用 Markdown 写作，把技术、成长与生活发布到 Rain7。</p></div>
-      <div class="hero-actions"><el-button @click="openBlog">访问公开博客 ↗</el-button><el-button type="primary" @click="create">写新文章</el-button></div>
+      <div class="hero-actions"><el-button @click="$router.push('/studio?kind=BLOG')">AI 写草稿</el-button><el-button @click="openBlog">访问公开博客 ↗</el-button><el-button type="primary" @click="create">写新文章</el-button></div>
     </section>
     <el-card class="filter-card"><el-form :inline="true"><el-form-item label="关键词"><el-input v-model="keyword" clearable placeholder="标题或摘要" @keyup.enter="load"/></el-form-item><el-form-item label="站点"><el-select v-model="site" clearable placeholder="全部" style="width:130px"><el-option label="工作记录" value="WORK"/><el-option label="Rain7" value="RAIN7"/></el-select></el-form-item><el-form-item label="状态"><el-select v-model="status" clearable placeholder="全部" style="width:130px"><el-option label="草稿" value="DRAFT"/><el-option label="已发布" value="PUBLISHED"/></el-select></el-form-item><el-form-item><el-button type="primary" @click="load">查询</el-button></el-form-item></el-form></el-card>
     <el-card><template #header><div class="task-card-header"><span>文章列表</span><small>共 {{ posts.length }} 篇</small></div></template>

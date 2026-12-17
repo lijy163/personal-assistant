@@ -10,7 +10,14 @@ pid=$(docker inspect -f '{{.State.Pid}}' "$app")
 for i in {1..70}; do if [[ $(docker inspect -f '{{.State.Running}}' "$app") != true ]]; then docker logs "$app" 2>&1 | grep -E 'ERROR|Caused by:|Exception|Description:|Reason:' | tail -14 | cut -c1-250; exit 1; fi; if nsenter -t "$pid" -n curl -fs -o /dev/null http://127.0.0.1:8080/api/system/health; then break; fi; sleep 1; done
 docker exec -i "$pg" psql -U postgres -X -v ON_ERROR_STOP=1 <<'SQL'
 create extension pgcrypto;
+insert into user_account(username,password_hash,display_name) values('otherstudio',crypt('smoketest-local',gen_salt('bf')),'other');
 insert into user_account(username,password_hash,display_name) values('briefsmoke',crypt('smoketest-local',gen_salt('bf')),'test');
+insert into personal_access_token(user_id,name,token_prefix,token_hash,scope)
+select id,'smoke','pa_pat_isolated',encode(digest('pa_pat_isolated_smoke','sha256'),'hex'),'brief:worker' from user_account where username='briefsmoke';
+insert into trading_log(user_id,stock_code,stock_name,status,planned,closed_at,created_at,updated_at)
+select id,'TEST','测试','CLOSED',true,localtimestamp,localtimestamp,localtimestamp from user_account where username='briefsmoke';
+insert into trading_execution(user_id,trade_log_id,side,quantity,price,commission,occurred_at,created_at)
+select user_id,id,side,100,price,2,localtimestamp,localtimestamp from trading_log cross join (values ('BUY',10),('SELL',11)) v(side,price);
 insert into brief_profile(user_id,kind,title,at_time,prompt,sources,enabled) select id,'MORNING','测试早报','07:30','总结','TASK',true from user_account where username='briefsmoke';
 insert into brief_run(user_id,kind,day,created_at,updated_at) select user_id,kind,current_date,now()-interval '16 minutes',now() from brief_profile;
 SQL
@@ -62,4 +69,55 @@ wb=call('dashboard/workbench')
 assert len(wb['tasks'])==2 and len(wb['events'])>=1 and len(wb['trend'])>=1
 assert call('dashboard/daily')['monthExpense']>=12.34
 print('workbench and all six capture types passed')
+owner=token
+other=call('auth/login',dict(username="otherstudio",password="smoketest-local"))['token']
+def deny(path,body=None):
+ try: call(path,body)
+ except u.HTTPError as e:
+  assert e.code in (400,403,404,422),e.code
+  return
+ raise AssertionError('unexpected access')
+def worker(**body):
+ global token
+ token="pa_pat_isolated_smoke"
+ try: return call('integrations/briefing',body)
+ finally: token=owner
+brief=worker(action='claim')
+assert brief['kind']=='MORNING' and brief['preview']
+assert worker(action='complete',id=brief['id'],lease=brief['lease'],content='模拟早报',tokens=12)=='PREVIEW'
+ref=call('studio/sources?q='+quote('深圳'))[0]['ref']
+for kind in ['KNOWLEDGE','BLOG','FINANCE','STOCK']:
+ print('testing',kind,flush=True)
+ payload=dict(kind=kind,title='测试主题',ids=[ref],days=7,end=now[:10])
+ snap=call('studio/preview',payload)
+ material=json.loads(snap['material'])
+ assert snap['available']
+ if kind=='FINANCE':
+  assert material['totals'][0]['balance']==-12.34 and key not in snap['material']
+ if kind=='STOCK':
+  assert material['closed'][0]['net']==96 and material['closed'][0]['fees']==4
+ deny('studio',dict(payload,digest='bad'))
+ payload['digest']=snap['digest']
+ job=call('studio',payload)
+ deny('studio',payload)
+ token=other
+ assert call('studio')['jobs']==[] and not call('studio/sources')
+ deny('studio/'+str(job))
+ if kind=='KNOWLEDGE': deny('studio/preview',payload)
+ token=owner
+ claim=worker(action='claim')
+ assert claim['id']==-job and claim['kind']==kind
+ reply=dict(action='complete',id=-job,lease=claim['lease'],content='模拟结果 [N-1]',tokens=123)
+ assert worker(**dict(reply,lease='bad'))=='STALE'
+ assert worker(**reply)=='DONE' and worker(**reply)=='STALE'
+ path='studio/'+str(job)
+ detail=call(path)
+ assert detail['status']=='DONE'
+ if kind=='BLOG':
+  assert call('blog/admin/posts/'+str(detail['draft_id']))['status']=='DRAFT'
+ if kind=='KNOWLEDGE':
+  assert call(path+'/collect',{})==call(path+'/collect',{})
+ call(path,{},'DELETE')
+assert not call('studio')['jobs']
+print('studio: ownership, snapshot, four jobs, leases, P&L, draft and collection passed')
 PY

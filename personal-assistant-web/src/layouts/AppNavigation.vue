@@ -7,7 +7,7 @@
     <el-menu router :default-active="$route.path" :default-openeds="openGroups" :unique-opened="true" class="sidebar-menu" @open="handleOpen" @select="$emit('navigate')">
       <el-sub-menu index="home">
         <template #title><el-icon><House /></el-icon><span>首页</span></template>
-        <el-menu-item index="/dashboard">个人工作台</el-menu-item><el-menu-item index="/overview">每日驾驶舱</el-menu-item><el-menu-item index="/briefs">AI 自动化中心</el-menu-item><el-menu-item index="/messages">统一消息中心</el-menu-item><el-menu-item index="/activity">每日活动记录</el-menu-item><el-menu-item index="/checkin">每日打卡</el-menu-item><el-menu-item index="/inbox">统一收件箱</el-menu-item><el-menu-item index="/inbox/organize">收件箱整理</el-menu-item>
+        <el-menu-item index="/dashboard">个人工作台</el-menu-item><el-menu-item index="/overview">每日驾驶舱</el-menu-item><el-menu-item index="/studio">AI 工作室</el-menu-item><el-menu-item index="/briefs">AI 自动化中心</el-menu-item><el-menu-item index="/messages">统一消息中心</el-menu-item><el-menu-item index="/activity">每日活动记录</el-menu-item><el-menu-item index="/checkin">每日打卡</el-menu-item><el-menu-item index="/inbox">统一收件箱</el-menu-item><el-menu-item index="/inbox/organize">收件箱整理</el-menu-item>
       </el-sub-menu>
       <el-sub-menu index="tasks">
         <template #title><el-icon><Calendar /></el-icon><span>事务与生活</span></template>
@@ -41,7 +41,7 @@ defineEmits<{ navigate: [] }>();
 const route = useRoute();
 const router = useRouter();
 const groupRoutes: Record<string, string[]> = {
-  home: ['/dashboard','/overview', '/briefs', '/messages', '/activity', '/checkin', '/inbox', '/inbox/organize'],
+  home: ['/dashboard','/overview', '/studio', '/briefs', '/messages', '/activity', '/checkin', '/inbox', '/inbox/organize'],
   tasks: ['/calendar', '/project-workbench', '/life', '/work', '/reminders', '/automation', '/life-management'],
   knowledge: ['/knowledge', '/learning/plans', '/learning/records', '/learning/summaries', '/learning/growth', '/devlogs', '/blog/manage', '/blog'],
   finance: ['/finance', '/finance-planning', '/stocks', '/trading-reviews', '/trading-rules', '/trading-plans', '/gold', '/reports'],
