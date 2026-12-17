@@ -63,6 +63,17 @@ public class BriefController {
             "total",db.queryForObject("select count(*)"+where,Long.class,args),
             "unread",db.queryForObject("select count(*) from notification_log where user_id=? and read_at is null",Long.class,uid)));
     }
+    @GetMapping("/api/messages/{id}")
+    public ApiResponse<?> message(@PathVariable long id){
+        var rows=db.queryForList("""
+            select n.id,n.title,n.content,n.category,n.success,n.created_at,n.read_at,c.name channel,
+              case when n.category='HISTORY' then null else n.message end receipt
+            from notification_log n left join notification_channel c on c.id=n.channel_id and c.user_id=n.user_id
+            where n.id=? and n.user_id=?
+            """,id,uid());
+        if(rows.isEmpty())throw BriefService.invalid("消息不存在或不可访问");
+        return ApiResponse.success(rows.get(0));
+    }
     @PostMapping("/api/messages/{id}/read")
     public ApiResponse<?> read(@PathVariable long id){
         db.update("update notification_log set read_at=? where user_id=? and id=? and read_at is null",BriefService.now(),uid(),id);
