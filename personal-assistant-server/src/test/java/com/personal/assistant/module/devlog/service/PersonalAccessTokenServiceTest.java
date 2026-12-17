@@ -30,6 +30,16 @@ class PersonalAccessTokenServiceTest {
     }
 
     @Test
+    void weatherTokenCannotWriteDevlogs() {
+        var token = new PersonalAccessToken();
+        token.setScope(PersonalAccessTokenService.NOTIFY_SCOPE);
+        when(mapper.selectOne(any())).thenReturn(token);
+        var service = new PersonalAccessTokenService(mapper);
+        assertNull(service.authenticate("pa_pat_test"));
+        assertTrue(service.authenticate("pa_pat_test", PersonalAccessTokenService.NOTIFY_SCOPE) == token);
+    }
+
+    @Test
     void expiredTokenCannotAuthenticate() {
         PersonalAccessToken expired = new PersonalAccessToken();
         expired.setScope(PersonalAccessTokenService.DEVLOG_WRITE_SCOPE);

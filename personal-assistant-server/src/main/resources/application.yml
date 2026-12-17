@@ -16,6 +16,7 @@ spring:
     properties:
       org.quartz.scheduler.instanceName: PersonalAssistantScheduler
       org.quartz.threadPool.threadCount: "5"
+      org.quartz.jobStore.driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
 
 server:
   port: 8080

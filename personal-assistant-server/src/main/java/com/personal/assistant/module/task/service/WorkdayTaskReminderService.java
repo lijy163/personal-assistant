@@ -48,15 +48,20 @@ public class WorkdayTaskReminderService {
         this.notifications = notifications;
     }
 
-    @Scheduled(cron = "0 30 8 * * *", zone = "Asia/Shanghai")
+    // Quartz handles daily summaries per owner.
     public void sendWorkdaySummary() {
         sendSummaryFor(LocalDate.now(ZONE));
     }
 
     void sendSummaryFor(LocalDate today) {
+        sendSummaryFor(today, null);
+    }
+
+    public void sendSummaryFor(LocalDate today, Long owner) {
         LocalDate horizon = today.plusDays(LOOKAHEAD_DAYS);
         List<TaskItem> pending = tasks.selectList(new LambdaQueryWrapper<TaskItem>()
                 .eq(TaskItem::getArchived, false)
+                .eq(owner != null, TaskItem::getUserId, owner)
                 .in(TaskItem::getStatus, OPEN_STATUSES));
         Map<Long, List<TaskItem>> byUser = pending.stream()
                 .filter(item -> withinSummaryWindow(item, horizon))

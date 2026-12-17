@@ -25,6 +25,8 @@ public class PersonalAccessTokenService {
     public static final String TOKEN_PREFIX = "pa_pat_";
     public static final String DEVLOG_WRITE_SCOPE = "devlog:write";
 
+    public static final String NOTIFY_SCOPE = "notification:send";
+
     private final PersonalAccessTokenMapper tokenMapper;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -43,7 +45,7 @@ public class PersonalAccessTokenService {
         token.setName(request.name().trim());
         token.setTokenPrefix(rawToken.substring(0, 14));
         token.setTokenHash(hash(rawToken));
-        token.setScope(DEVLOG_WRITE_SCOPE);
+        token.setScope(NOTIFY_SCOPE.equals(request.scope()) ? NOTIFY_SCOPE : DEVLOG_WRITE_SCOPE);
         token.setExpiresAt(request.expiresAt());
         token.setCreatedAt(now);
         tokenMapper.insert(token);
@@ -72,6 +74,11 @@ public class PersonalAccessTokenService {
 
     @Transactional
     public PersonalAccessToken authenticate(String rawToken) {
+        return authenticate(rawToken, DEVLOG_WRITE_SCOPE);
+    }
+
+    @Transactional
+    public PersonalAccessToken authenticate(String rawToken, String scope) {
         if (rawToken == null || !rawToken.startsWith(TOKEN_PREFIX)) {
             return null;
         }
@@ -80,7 +87,7 @@ public class PersonalAccessTokenService {
         LocalDateTime now = LocalDateTime.now();
         if (token == null || token.getRevokedAt() != null
                 || (token.getExpiresAt() != null && !token.getExpiresAt().isAfter(now))
-                || !DEVLOG_WRITE_SCOPE.equals(token.getScope())) {
+                || !scope.equals(token.getScope())) {
             return null;
         }
         token.setLastUsedAt(now);

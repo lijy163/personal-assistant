@@ -19,6 +19,7 @@ import java.util.List;
 
 @Component
 public class PatAuthenticationFilter extends OncePerRequestFilter {
+    public static final String SEND_PATH = "/api/integrations/notifications/send";
     private static final String INGEST_PATH = "/api/devlogs/ingest";
     private static final String BEARER_PREFIX = "Bearer ";
     private final PersonalAccessTokenService tokenService;
@@ -29,7 +30,8 @@ public class PatAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !INGEST_PATH.equals(request.getRequestURI());
+        return !INGEST_PATH.equals(request.getRequestURI()) &&
+                !("POST".equals(request.getMethod()) && SEND_PATH.equals(request.getRequestURI()));
     }
 
     @Override
@@ -37,7 +39,10 @@ public class PatAuthenticationFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
         String header = request.getHeader("Authorization");
         if (StringUtils.hasText(header) && header.startsWith(BEARER_PREFIX)) {
-            PersonalAccessToken token = tokenService.authenticate(header.substring(BEARER_PREFIX.length()));
+            String raw = header.substring(BEARER_PREFIX.length());
+            PersonalAccessToken token = SEND_PATH.equals(request.getRequestURI())
+                    ? tokenService.authenticate(raw, PersonalAccessTokenService.NOTIFY_SCOPE)
+                    : tokenService.authenticate(raw);
             if (token != null) {
                 AuthUser principal = new AuthUser(token.getUserId(), "pat:" + token.getName());
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(

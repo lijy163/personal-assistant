@@ -13,3 +13,5 @@ personal-assistant-server/target/
 personal-assistant-server/logs/
 *.log
 .codex-write-probe
+deploy/tls/
+deploy/.env.bak*

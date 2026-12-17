@@ -40,12 +40,33 @@ class NotificationServiceTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(content().string("title=%E6%B5%8B%E8%AF%95%E6%8F%90%E9%86%92&desp=%E6%8F%90%E9%86%92%E5%86%85%E5%AE%B9"))
-                .andRespond(withSuccess());
+                .andRespond(withSuccess("{\"code\":0,\"data\":{\"errno\":0}}", MediaType.APPLICATION_JSON));
 
         service.send(7L, 9L, 3L, "测试提醒", "提醒内容");
 
         server.verify();
         verify(logs).insert(any(NotificationLog.class));
+    }
+
+    @Test
+    void rejectsBusinessErrorsWithoutLoggingSecrets() {
+        var channels = mock(NotificationChannelMapper.class);
+        var logs = mock(NotificationLogMapper.class);
+        var crypto = mock(SecretCryptoService.class);
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var service = new NotificationService(channels, logs, crypto, builder);
+        String url = "https://sctapi.ftqq.com/SECRET.send";
+        when(channels.selectById(3L)).thenReturn(channel("SERVER_CHAN"));
+        when(crypto.decrypt("encrypted")).thenReturn(url);
+        server.expect(requestTo(url)).andRespond(withSuccess("{\"code\":40001,\"message\":\"SECRET\"}",MediaType.APPLICATION_JSON));
+        var error = assertThrows(NotificationService.Rejected.class, () -> service.send(7L,null,3L,"天气","内容"));
+        assertFalse(error.getMessage().contains("SECRET"));
+        var log = org.mockito.ArgumentCaptor.forClass(NotificationLog.class);
+        verify(logs).insert(log.capture());
+        assertFalse(log.getValue().getSuccess());
+        assertFalse(log.getValue().getMessage().contains("SECRET"));
+        server.verify();
     }
 
     @Test
@@ -158,7 +179,7 @@ class NotificationServiceTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json(expectedJson, true))
-                .andRespond(withSuccess());
+                .andRespond(withSuccess("{\"code\":0,\"data\":{\"errno\":0}}", MediaType.APPLICATION_JSON));
 
         service.send(7L, 9L, 3L, "测试提醒", "提醒内容");
 

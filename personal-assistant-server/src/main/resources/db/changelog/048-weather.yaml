@@ -1,0 +1,16 @@
+databaseChangeLog:
+  - changeSet:
+      id: 048-weather
+      author: assistant
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE weather_delivery (
+                user_id bigint NOT NULL, report_date date NOT NULL,
+                source varchar(12) NOT NULL, status varchar(12) NOT NULL,
+                attempts integer NOT NULL DEFAULT 1, updated_at timestamp NOT NULL DEFAULT now(),
+                PRIMARY KEY(user_id,report_date)
+              );
+              INSERT INTO scheduler_job(user_id,job_name,job_type,cron_expression,enabled,config_json)
+              SELECT DISTINCT user_id,'每日待办摘要','TASK_SUMMARY','0 30 8 * * ?',true,'{}'
+              FROM notification_channel;

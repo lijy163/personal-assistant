@@ -28,6 +28,18 @@ public class NotificationService {
     private final SecretCryptoService crypto;
     private final RestClient client;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public NotificationService(NotificationChannelMapper channels, NotificationLogMapper logs, SecretCryptoService crypto) {
+        this(channels, logs, crypto, boundedClient());
+    }
+
+    private static RestClient.Builder boundedClient() {
+        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(10000);
+        return RestClient.builder().requestFactory(factory);
+    }
+
     public NotificationService(NotificationChannelMapper channels, NotificationLogMapper logs,
                                SecretCryptoService crypto, RestClient.Builder clientBuilder) {
         this.channels = channels;
@@ -54,8 +66,9 @@ public class NotificationService {
             }
             success = true;
         } catch (Exception exception) {
-            message = exception.getMessage();
-            throw new BusinessException(ErrorCode.INTEGRATION_ERROR, "通知发送失败：" + safeMessage(exception));
+            message = safeMessage(exception);
+            if (exception instanceof Rejected rejected) throw rejected;
+            throw new BusinessException(ErrorCode.INTEGRATION_ERROR, "通知发送失败：" + message);
         } finally {
             NotificationLog log = new NotificationLog();
             log.setUserId(userId);
@@ -72,8 +85,41 @@ public class NotificationService {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("title", title);
         form.add("desp", content == null || content.isBlank() ? title : content);
-        client.post().uri(url).contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body(form).retrieve().toBodilessEntity();
+        if (!ReminderService.isServerChanWebhook(url)) throw new Rejected("方糖地址无效");
+        for (int attempt = 0; ; attempt++) {
+            try {
+                JsonNode reply = client.post().uri(url).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .body(form).retrieve().body(JsonNode.class);
+                if (reply == null || !reply.path("code").asText().matches("-?[0-9]+"))
+                    throw new IllegalStateException("invalid response");
+                if (!"0".equals(reply.path("code").asText()))
+                    throw new Rejected("方糖拒绝请求，错误码 " + reply.path("code").asText());
+                JsonNode errno = reply.path("data").path("errno");
+                if (!errno.isMissingNode() && !"0".equals(errno.asText()))
+                    throw new Rejected("方糖返回发送错误");
+                return;
+            } catch (org.springframework.web.client.HttpClientErrorException.TooManyRequests e) {
+                if (attempt > 0) throw new Rejected("方糖限流");
+                pause();
+            } catch (org.springframework.web.client.ResourceAccessException e) {
+                if (!(e.getMostSpecificCause() instanceof java.net.ConnectException
+                        || e.getMostSpecificCause() instanceof java.net.UnknownHostException)) throw e;
+                if (attempt > 0) throw new Rejected("无法连接方糖");
+                pause();
+            }
+        }
+    }
+
+    private void pause() {
+        try { Thread.sleep(1500); }
+        catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Rejected("通知重试已中止");
+        }
+    }
+
+    public static final class Rejected extends BusinessException {
+        private Rejected(String reason) { super(ErrorCode.INTEGRATION_ERROR, reason); }
     }
 
     /**
@@ -90,7 +136,7 @@ public class NotificationService {
                 .contentType(MediaType.APPLICATION_JSON).body(form)
                 .retrieve().body(JsonNode.class);
         if (response == null || response.path("code").asInt(-1) != 200) {
-            throw new IllegalStateException("PushPlus 发送失败：" + response);
+            throw new Rejected("PushPlus 返回失败");
         }
     }
 
@@ -140,6 +186,9 @@ public class NotificationService {
     }
 
     private String safeMessage(Exception exception) {
-        return exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage();
+        if (exception instanceof Rejected) return exception.getMessage();
+        if (exception instanceof org.springframework.web.client.RestClientResponseException http)
+            return "通知服务 HTTP " + http.getStatusCode().value();
+        return "通知结果未确认（" + exception.getClass().getSimpleName() + "）";
     }
 }
