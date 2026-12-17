@@ -47,7 +47,7 @@ public class WorkbenchController {
             ) recent order by updated_at desc nulls last limit 6
             """,uid,uid,uid,uid));
         data.put("trend",db.queryForList("""
-            select to_char(transaction_time,'MM-DD') day,sum(amount) amount from finance_transaction
+            select to_char(transaction_time,'MM-DD') AS day,sum(amount) amount from finance_transaction
             where user_id=? and transaction_time>=? and transaction_time<? and direction='EXPENSE'
             group by 1
             """,uid,start.minusDays(6),end));
