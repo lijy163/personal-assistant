@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-net=pa-test-$; docker network create --internal "$net" >/dev/null
+net=pa-test-$BASHPID; docker network create --internal "$net" >/dev/null
 pg=$(docker run -d --rm --network "$net" --network-alias dbtest --memory 310m --tmpfs /var/lib/postgresql/data:rw,size=192m -e POSTGRES_HOST_AUTH_METHOD=trust -e TZ=Asia/Shanghai postgres:16-alpine)
 cleanup(){ if [ -n "${app:-}" ]; then docker rm -f "$app" >/dev/null; fi; docker rm -f "$pg" >/dev/null; docker network rm "$net" >/dev/null; }
 trap cleanup EXIT
