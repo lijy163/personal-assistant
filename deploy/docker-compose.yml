@@ -1,8 +1,15 @@
+x-log-policy: &log-policy
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:16-alpine
     container_name: personal-assistant-postgres
     restart: unless-stopped
+    logging: *log-policy
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-personal_assistant}
       POSTGRES_USER: ${POSTGRES_USER:-assistant}
@@ -24,6 +31,7 @@ services:
     image: adminer:4
     container_name: personal-assistant-adminer
     restart: unless-stopped
+    logging: *log-policy
     ports:
       - "127.0.0.1:8081:8080"
     depends_on:
@@ -52,6 +60,7 @@ services:
       dockerfile: Dockerfile
     container_name: personal-assistant-backend
     restart: unless-stopped
+    logging: *log-policy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-personal_assistant}
@@ -70,6 +79,7 @@ services:
       BACKUP_DIR: /app/backup
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
       STORAGE_WARNING_PERCENT: ${STORAGE_WARNING_PERCENT:-85}
+      LOGGING_CONFIG: file:/app/ops-logback.xml
       JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx1024m}
       TZ: Asia/Shanghai
       WECOM_ENABLED: ${WECOM_ENABLED:-false}
@@ -92,6 +102,7 @@ services:
     volumes:
       - app-files:/app/files
       - app-logs:/app/logs
+      - ../personal-assistant-server/src/main/resources/logback-spring.xml:/app/ops-logback.xml:ro
       - app-backup:/app/backup
       - codex-runtime:/app/codex-runtime
     depends_on:
@@ -110,12 +121,14 @@ services:
       dockerfile: Dockerfile
     container_name: personal-assistant-rain7-blog
     restart: unless-stopped
+    logging: *log-policy
   nginx:
     build:
       context: ../personal-assistant-web
       dockerfile: Dockerfile
     container_name: personal-assistant-nginx
     restart: unless-stopped
+    logging: *log-policy
     ports:
       - "80:80"
       - "443:443"
