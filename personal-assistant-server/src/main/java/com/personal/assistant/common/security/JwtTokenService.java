@@ -18,8 +18,13 @@ public class JwtTokenService {
 
     private final SecretKey signingKey;
     private final long expirationMinutes;
+    private final org.springframework.jdbc.core.JdbcTemplate db;
+    private int version(long userId){
+        return db.queryForObject("select coalesce(max(auth_version),-1) from user_account where enabled and id=?",Integer.class,userId);
+    }
 
-    public JwtTokenService(JwtProperties properties) {
+    public JwtTokenService(JwtProperties properties,org.springframework.jdbc.core.JdbcTemplate db) {
+        this.db=db;
         this.signingKey = Keys.hmacShaKeyFor(properties.getSecret().getBytes(StandardCharsets.UTF_8));
         this.expirationMinutes = properties.getExpirationMinutes();
     }
@@ -29,7 +34,7 @@ public class JwtTokenService {
         Instant expiry = now.plusSeconds(expirationMinutes * 60);
         return Jwts.builder()
                 .subject(String.valueOf(userId))
-                .claim("username", username)
+                .claim("username", username).claim("ver",version(userId))
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))
                 .signWith(signingKey)
@@ -37,10 +42,12 @@ public class JwtTokenService {
     }
 
     public Claims parseToken(String token) {
-        return Jwts.parser()
+        Claims claims=Jwts.parser()
                 .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+        if(!Integer.valueOf(version(Long.parseLong(claims.getSubject()))).equals(claims.getOrDefault("ver",0)))throw new io.jsonwebtoken.JwtException("会话已失效");
+        return claims;
     }
 }

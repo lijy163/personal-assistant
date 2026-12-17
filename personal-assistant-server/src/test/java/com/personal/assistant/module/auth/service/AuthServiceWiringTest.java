@@ -18,6 +18,7 @@ class AuthServiceWiringTest {
             context.registerBean(PasswordEncoder.class, () -> mock(PasswordEncoder.class));
             context.registerBean(JwtTokenService.class, () -> mock(JwtTokenService.class));
             context.registerBean(SecurityAuditService.class, () -> mock(SecurityAuditService.class));
+            context.registerBean(SecondFactor.class, () -> mock(SecondFactor.class));
             context.register(AuthService.class);
             context.refresh();
             assertNotNull(context.getBean(AuthService.class));

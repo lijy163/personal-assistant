@@ -27,13 +27,13 @@ public class StudioController {
     public ApiResponse<?> list(){
         return ApiResponse.success(Map.of("jobs",db.queryForList("""
             select id,kind,title,status,created_at,updated_at,draft_id,entry_id,tokens from studio_job
-            where user_id=? order by id desc limit 100
+            where user_id=? and kind not in ('CHAT','REPORT') order by id desc limit 100
             """,uid()),"online",Boolean.TRUE.equals(db.queryForObject(
             "select coalesce(max(last_seen)>?,false) from brief_profile where user_id=?",Boolean.class,BriefService.now().minusMinutes(8),uid()))));
     }
     @GetMapping("/{id}")
     public ApiResponse<?> get(@PathVariable long id){
-        var rows=db.queryForList("select id,kind,title,material,result,status,created_at,draft_id,entry_id,tokens from studio_job where id=? and user_id=?",id,uid());
+        var rows=db.queryForList("select id,kind,title,material,result,status,created_at,draft_id,entry_id,tokens,parent_id,delivery,period_key from studio_job where id=? and user_id=?",id,uid());
         if(rows.isEmpty())throw invalid("记录不存在");
         return ApiResponse.success(rows.get(0));
     }
@@ -41,7 +41,7 @@ public class StudioController {
     public ApiResponse<?> collect(@PathVariable long id){return ApiResponse.success(service.collect(uid(),id));}
     @DeleteMapping("/{id}")
     public ApiResponse<?> remove(@PathVariable long id){
-        if(db.update("delete from studio_job where id=? and user_id=?",id,uid())!=1)throw invalid("记录不存在");
+        if(db.update("delete from studio_job where id=? and user_id=? and period_key is null",id,uid())!=1)throw invalid("记录不存在");
         return ApiResponse.success();
     }
 }

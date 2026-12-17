@@ -102,13 +102,13 @@ public record StudioMaterial(JdbcTemplate db,ObjectMapper json) {
             }
         }
         try{
-            String text=json.writeValueAsString(payload);
+            String text=Privacy.json(json,payload);
             if(text.length()>30000)throw invalid("素材过长，请缩短范围");
             return new Snapshot(text,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest((r.kind()+text).getBytes(StandardCharsets.UTF_8))),available);
-        }catch(java.security.NoSuchAlgorithmException|com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException(e);}
+        }catch(java.security.NoSuchAlgorithmException e){throw new IllegalStateException(e);}
     }
-    private List<Map<String,Object>> finance(long uid,LocalDateTime a,LocalDateTime b){
+    List<Map<String,Object>> finance(long uid,LocalDateTime a,LocalDateTime b){
         return db.queryForList("""
             select coalesce(a.currency,'未知') currency,count(*) records,count(*) filter(where not t.confirmed) pending,
               coalesce(sum(t.amount) filter(where t.direction='INCOME'),0) income,

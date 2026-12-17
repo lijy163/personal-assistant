@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 051-butler
+      author: assistant
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE user_account ADD COLUMN auth_version int NOT NULL DEFAULT 0;
+              CREATE TABLE account_factor (
+                 user_id bigint PRIMARY KEY REFERENCES user_account(id) ON DELETE CASCADE,
+                 secret text NOT NULL, recovery_hash text NOT NULL, enabled boolean NOT NULL DEFAULT false,
+                 expires_at timestamp NOT NULL, last_step bigint NOT NULL DEFAULT -1,
+                 failures int NOT NULL DEFAULT 0, blocked_until timestamp
+              );
+              CREATE TABLE assistant_memory (
+                 id bigserial PRIMARY KEY,user_id bigint NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+                 kind text NOT NULL,body text NOT NULL,enabled boolean NOT NULL DEFAULT true,updated_at timestamp NOT NULL
+              );
+              CREATE INDEX memory_owner ON assistant_memory(user_id,updated_at DESC);
+              CREATE TABLE assistant_setting (
+                 user_id bigint PRIMARY KEY REFERENCES user_account(id) ON DELETE CASCADE,
+                 daily boolean NOT NULL DEFAULT true, alerts boolean NOT NULL DEFAULT true,
+                 weekly boolean NOT NULL DEFAULT true, monthly boolean NOT NULL DEFAULT true,
+                 quarterly boolean NOT NULL DEFAULT true, yearly boolean NOT NULL DEFAULT true,
+                 push boolean NOT NULL DEFAULT true, created_at timestamp NOT NULL
+              );
+              INSERT INTO assistant_setting(user_id,created_at)
+              SELECT DISTINCT user_id,now() AT TIME ZONE 'Asia/Shanghai' FROM brief_profile WHERE enabled;
+              ALTER TABLE studio_job ADD COLUMN period_key text, ADD COLUMN parent_id bigint,
+                 ADD COLUMN delivery text;
+              CREATE UNIQUE INDEX report_period ON studio_job(user_id,period_key) WHERE period_key IS NOT NULL;
+              CREATE TABLE assistant_incident (
+                 user_id bigint NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+                 kind text NOT NULL, started_at timestamp NOT NULL, PRIMARY KEY(user_id,kind)
+              );

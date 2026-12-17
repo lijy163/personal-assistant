@@ -132,6 +132,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "127.0.0.1:8189:8189"
     volumes:
       - ./tls:/etc/nginx/pa-tls:ro
     depends_on:

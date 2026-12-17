@@ -74,7 +74,7 @@ other=call('auth/login',dict(username="otherstudio",password="smoketest-local"))
 def deny(path,body=None):
  try: call(path,body)
  except u.HTTPError as e:
-  assert e.code in (400,403,404,422),e.code
+  assert e.code in (400,401,403,404,422),e.code
   return
  raise AssertionError('unexpected access')
 def worker(**body):
@@ -120,4 +120,59 @@ for kind in ['KNOWLEDGE','BLOG','FINANCE','STOCK']:
  call(path,{},'DELETE')
 assert not call('studio')['jobs']
 print('studio: ownership, snapshot, four jobs, leases, P&L, draft and collection passed')
+def ok(path,body=None,method=None):
+ req=u.Request('http://127.0.0.1:8080/api/'+path,None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+token},method=method)
+ return json.load(u.urlopen(req,timeout=10)).get('data')
+home=call('butler')
+assert home['settings']['daily']
+ok('butler/settings',dict(home['settings'],push=False),'PUT')
+memory=dict(kind='偏好',body='少用形容词',enabled=True)
+ok('butler/memory',memory)
+deny('butler/memory',dict(memory,body='phone 13812345678'))
+mid=call('butler')['memory'][0]['id']
+token=other
+assert not call('butler')['memory']
+deny('butler/memory',dict(memory,id=mid))
+token=owner
+call('briefs/MORNING/run?preview=true',{})
+daily=worker(action='claim')
+assert '少用形容词' in daily['material'], 'personalization missing'
+worker(action='complete',id=daily['id'],lease=daily['lease'],content='模拟早报',tokens=12)
+question=dict(question='我的支出？13812345678',keyword='深圳',start=now[:10],end=now[:10],scopes=['WORK','MONEY','TRADE','NOTES','MEMORY'])
+for payload in [dict(question=question)]+[dict(period=k,anchor=now[:10]) for k in ['WEEKLY','MONTHLY','QUARTERLY','YEARLY']]:
+ snap=call('butler/generate',payload)['material']
+ assert '少用形容词' in snap and '13812345678' not in snap and '12.34' in snap and '96' in snap
+ deny('butler/generate',dict(payload,preview='changed'))
+ job=call('butler/generate',dict(payload,preview=snap))
+ claim=worker(action='claim')
+ assert claim['id']==-job
+ assert worker(action='complete',id=-job,lease=claim['lease'],content='模拟报告',tokens=14)=='DONE'
+ if 'question' in payload:
+  assert '模拟报告' in call('butler/generate',dict(question=dict(question,parent=job)))['material']
+  token=other
+  deny('butler/generate',dict(question=dict(question,parent=job)))
+  token=owner
+assert len(call('butler')['jobs'])==5
+ok('butler/memory',dict(memory,id=mid,enabled=False))
+assert '少用形容词' not in call('butler/generate',dict(question=question))['material']
+ok('butler/memory/'+str(mid),{},'DELETE')
+print('butler memory, redaction, chat, follow-up, daily and four reports passed',flush=True)
+import base64,struct,hmac,hashlib
+creds=dict(username='briefsmoke',password='smoketest-local')
+setup=call('factor/begin',creds)
+def otp(offset):
+ seed=base64.b32decode(setup['secret'])
+ digest=hmac.new(seed,struct.pack('>Q',int(time.time()/30)+offset),hashlib.sha1).digest()
+ return '%06d'%((struct.unpack_from('>I',digest,digest[-1]&15)[0]&0x7fffffff)%1000000)
+ok('factor/enable',dict(creds,code=otp(-1)))
+deny('butler')
+token=''
+deny('auth/login',creds)
+code=otp(0)
+token=call('auth/login',dict(creds,code=code))['token']
+assert call('factor')['enabled']
+deny('auth/login',dict(creds,code=code))
+token=call('auth/login',dict(creds,code=setup['recovery']))['token']
+assert not call('factor')['enabled']
+print('TOTP activation, prior-session revocation, login, replay and emergency reset passed')
 PY

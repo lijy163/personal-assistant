@@ -31,7 +31,7 @@ public class StudioService {
                 Integer.class,uid,input.kind(),data.material())>0)throw invalid("相同任务正在处理");
         var t=now();
         return db.queryForObject("insert into studio_job(user_id,kind,title,material,created_at,updated_at) values(?,?,?,?,?,?) returning id",
-                Long.class,uid,input.kind(),input.title().strip(),data.material(),t,t);
+                Long.class,uid,input.kind(),Privacy.mask(input.title().strip()),data.material(),t,t);
     }
     @Scheduled(fixedDelay=60000)
     public void expire(){
@@ -63,7 +63,7 @@ public class StudioService {
             db.update("update studio_job set status=?,lease=null,updated_at=? where id=? and user_id=?",status,now(),-w.id(),uid);
             return status;
         }
-        String text=w.content();
+        String text=Privacy.mask(w.content());
         if(!"complete".equals(w.action())||text==null||text.isBlank()||text.length()>6000||text.contains("![")
             ||w.tokens()==null||w.tokens()<0||w.tokens()>10000000)throw invalid("无效的分析结果");
         Long draft=null;

@@ -49,3 +49,4 @@ databaseChangeLog:
   - include: { file: db/changelog/048-weather.yaml }
   - include: { file: db/changelog/049-briefing.yaml }
   - include: { file: db/changelog/050-studio.yaml }
+  - include: { file: db/changelog/051-butler.yaml }

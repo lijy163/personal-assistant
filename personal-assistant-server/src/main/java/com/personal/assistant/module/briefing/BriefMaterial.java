@@ -7,7 +7,7 @@ import java.time.*;
 import java.util.*;
 
 @Component
-public record BriefMaterial(JdbcTemplate db, CalendarService calendar) {
+public record BriefMaterial(JdbcTemplate db, CalendarService calendar,ButlerData butler) {
     static final Map<String,List<String>> SOURCES = Map.of(
         "MORNING", List.of("WEATHER","TASK","CALENDAR"),
         "TECH", List.of("AI","JAVA","GITHUB"),

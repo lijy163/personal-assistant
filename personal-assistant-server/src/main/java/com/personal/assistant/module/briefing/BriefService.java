@@ -104,7 +104,13 @@ public class BriefService {
             """,uid,t.toLocalDate(),lease,t);
         if(list.isEmpty())return Map.of();
         var job=list.get(0);
-        job.put("material",build(job));
+                String extra="";
+        if(!"TECH".equals(job.get("kind"))){
+            try{extra=material.butler().daily(uid,t.toLocalDate());}
+            catch(RuntimeException ex){extra="个性化参考暂不可用";}
+        }
+        job.put("material",Privacy.mask(build(job))+extra);
+        job.put("prompt",Privacy.mask((String)job.get("prompt")));
         job.remove("user_id");
         return job;
     }
@@ -165,6 +171,6 @@ public class BriefService {
               """,now(),w.id(),uid,w.lease())==1?"RECORDED":"STALE";
         }
         if(!"complete".equals(w.action())) throw invalid("无效操作");
-        return complete(uid,w.id(),w.lease(),w.content(),w.tokens()==null?0:w.tokens());
+        return complete(uid,w.id(),w.lease(),Privacy.mask(w.content()),w.tokens()==null?0:w.tokens());
     }
 }
