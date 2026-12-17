@@ -14,6 +14,13 @@ public class WorkbenchController {
     private final CalendarService calendar;
     public WorkbenchController(JdbcTemplate db, CalendarService calendar){this.db=db;this.calendar=calendar;}
 
+    @GetMapping("/api/dashboard/notes/{id}")
+    public ApiResponse<?> note(@PathVariable long id){
+        var notes=db.queryForList("select content from quick_note where user_id=? and id=?",
+                SecurityContextHelper.currentUserId(),id);
+        return ApiResponse.success(notes.stream().findFirst().orElse(null));
+    }
+
     @GetMapping("/api/dashboard/workbench")
     public ApiResponse<?> workbench(){
         long uid=SecurityContextHelper.currentUserId();

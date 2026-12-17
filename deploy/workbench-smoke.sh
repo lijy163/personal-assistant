@@ -56,6 +56,8 @@ call('finance/manual-transactions',dict(accountId=aid,transactionTime=now,direct
 matches=call('search?keyword='+quote('测试_%'))
 print('matches', [x['type'] for x in matches],flush=True)
 assert len(matches)==7 and len(call('search?keyword='+quote('深圳')+'&type=TASK'))==2
+note=next(item for item in matches if item['type']=='QUICK_NOTE')
+assert call('dashboard/notes/'+str(note['id']))['content']==key
 wb=call('dashboard/workbench')
 assert len(wb['tasks'])==2 and len(wb['events'])>=1 and len(wb['trend'])>=1
 assert call('dashboard/daily')['monthExpense']>=12.34
