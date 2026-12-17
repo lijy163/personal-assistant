@@ -11,13 +11,21 @@ import java.util.*;
 public class BriefController {
     private final JdbcTemplate db;
     private final BriefService service;
-    public BriefController(JdbcTemplate db,BriefService service){this.db=db;this.service=service;}
+    private final StudioService studio;
+    public BriefController(JdbcTemplate db,BriefService service,StudioService studio){
+        this.db=db;this.service=service;this.studio=studio;
+    }
     private long uid(){return SecurityContextHelper.currentUserId();}
 
     @PostMapping(PatAuthenticationFilter.BRIEF_PATH)
     @PreAuthorize("hasAuthority('brief:worker')")
     public ApiResponse<?> work(@RequestBody BriefService.Worker body){
-        return ApiResponse.success("claim".equals(body.action())?service.claim(uid()):service.finish(uid(),body));
+        long owner=uid();
+        if("claim".equals(body.action())){
+            var job=service.claim(owner);
+            return ApiResponse.success(job.isEmpty()?studio.claim(owner):job);
+        }
+        return ApiResponse.success(body.id()!=null&&body.id()<0?studio.finish(owner,body):service.finish(owner,body));
     }
     @GetMapping("/api/briefs")
     public ApiResponse<?> dashboard(){
