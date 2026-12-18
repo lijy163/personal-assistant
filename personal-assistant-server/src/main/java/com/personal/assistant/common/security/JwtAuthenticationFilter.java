@@ -37,6 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Claims claims = jwtTokenService.parseToken(token);
                 Long userId = Long.parseLong(claims.getSubject());
                 String username = claims.get("username", String.class);
+                request.setAttribute("sessionId", java.util.UUID.fromString(claims.getId()));
                 AuthUser authUser = new AuthUser(userId, username);
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(authUser, null, List.of());

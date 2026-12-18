@@ -260,6 +260,40 @@ assert [x['kind'] for x in call('studio')['jobs']]==['BLOG']
 print('wealth: currencies, ownership, net worth, trading, drawdown, subscriptions, AI suggestions and close review passed',flush=True)
 import base64,struct,hmac,hashlib
 creds=dict(username='briefsmoke',password='smoketest-local')
+newlogin=call('auth/login',creds)
+secondary=newlogin['token']
+assert secondary!=token
+sessions=call('platform')['sessions']
+assert len(sessions)==2 and sessions[0]['mine']
+key=sessions[1]['id']
+token=other
+try: call('platform/sessions/'+key,None,'DELETE');raise AssertionError('foreign session')
+except u.HTTPError as e: assert e.code in (400,403,404,422)
+token=owner
+assert call('platform/sessions/'+key,None,'DELETE')==1
+token=secondary
+deny('auth/me')
+token=owner
+offline=dict(key='a40b47fb-b6bc-431c-91a7-38e113358371',owner=newlogin['userId'],content='离线笔记测试')
+deny('platform/offline',dict(offline,owner=0))
+assert call('platform/offline',offline)==1 and call('platform/offline',offline)==0
+for kind in ['notes','knowledge','articles']:
+ file=call('platform/export?kind='+kind)['file']
+ assert file['rows'] and call('platform/import',file)['added']==0
+ row=dict(title='迁移演示' if kind!='notes' else '',tags='',body='测试迁移'+kind)
+ test=dict(file,rows=[row,row])
+ preview=call('platform/import',test)
+ assert preview['added']==1 and preview['skipped']==1
+ deny('platform/import?confirm=wrong',test)
+ assert call('platform/import?confirm='+preview['ticket'],test)['added']==1
+ assert call('platform/import',test)['added']==0
+assert all(x['status']=='DRAFT' for x in call('blog/admin/posts') if x['title']=='迁移演示')
+token=call('auth/login',creds)['token']
+ok('auth/logout',{})
+deny('platform')
+token=owner
+assert call('platform')['slow']['checked']
+print('platform: logout, session isolation, revocation, offline retry, migration and sampling passed',flush=True)
 setup=call('factor/begin',creds)
 def otp(offset):
  seed=base64.b32decode(setup['secret'])

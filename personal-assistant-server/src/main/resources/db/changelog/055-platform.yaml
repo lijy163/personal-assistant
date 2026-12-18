@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 055-platform
+      author: assistant
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE login_session (
+                id uuid PRIMARY KEY, user_id bigint NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+                version int NOT NULL, device varchar(110) NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(), seen_at timestamptz NOT NULL DEFAULT now(),
+                expires_at timestamptz NOT NULL
+              );
+              CREATE INDEX session_user ON login_session(user_id,expires_at);
+              CREATE TABLE portable_receipt (
+                user_id bigint REFERENCES user_account(id) ON DELETE CASCADE, key text NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(user_id,key)
+              );
+              CREATE INDEX IF NOT EXISTS inbox_user_created_055 ON notification_log(user_id,created_at DESC);
+              CREATE INDEX IF NOT EXISTS knowledge_recent_055 ON knowledge_entry(user_id,updated_at DESC) WHERE NOT archived;
+              CREATE INDEX IF NOT EXISTS blog_owner_status_055 ON blog_post(user_id,status,updated_at DESC);
