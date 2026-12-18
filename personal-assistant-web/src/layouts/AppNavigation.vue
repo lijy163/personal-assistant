@@ -15,7 +15,7 @@
       </el-sub-menu>
       <el-sub-menu index="knowledge">
         <template #title><el-icon><Reading /></el-icon><span>知识沉淀</span></template>
-        <el-menu-item index="/knowledge">个人知识库与 AI</el-menu-item><el-menu-item index="/learning/plans">学习计划</el-menu-item><el-menu-item index="/learning/records">学习记录</el-menu-item><el-menu-item index="/learning/summaries">学习总结</el-menu-item><el-menu-item index="/learning/growth">成长看板</el-menu-item><el-menu-item index="/devlogs">开发记录</el-menu-item><el-menu-item index="/blog/manage">博客管理</el-menu-item>
+        <el-menu-item index="/insights">知识工坊</el-menu-item><el-menu-item index="/knowledge">个人知识库与 AI</el-menu-item><el-menu-item index="/learning/plans">学习计划</el-menu-item><el-menu-item index="/learning/records">学习记录</el-menu-item><el-menu-item index="/learning/summaries">学习总结</el-menu-item><el-menu-item index="/learning/growth">成长看板</el-menu-item><el-menu-item index="/devlogs">开发记录</el-menu-item><el-menu-item index="/blog/manage">博客管理</el-menu-item>
         <a class="external-menu-item" href="/blog" target="_blank" rel="noopener">访问工作记录 ↗</a>
         <a class="external-menu-item" href="/rain7/" target="_blank" rel="noopener">访问 Rain7 ↗</a>
       </el-sub-menu>
@@ -43,7 +43,7 @@ const router = useRouter();
 const groupRoutes: Record<string, string[]> = {
   home: ['/dashboard','/overview', '/butler', '/studio', '/briefs', '/messages', '/activity', '/checkin', '/inbox', '/inbox/organize'],
   tasks: ['/calendar', '/project-workbench', '/life', '/work', '/reminders', '/automation', '/life-management'],
-  knowledge: ['/knowledge', '/learning/plans', '/learning/records', '/learning/summaries', '/learning/growth', '/devlogs', '/blog/manage', '/blog'],
+  knowledge: ['/insights','/knowledge', '/learning/plans', '/learning/records', '/learning/summaries', '/learning/growth', '/devlogs', '/blog/manage', '/blog'],
   finance: ['/wealth','/finance', '/finance-planning', '/stocks', '/trading-reviews', '/trading-rules', '/trading-plans', '/gold', '/reports'],
   system: ['/security-audit', '/scheduler', '/devlog-tokens', '/codex-agents', '/system', '/operations'],
 };
