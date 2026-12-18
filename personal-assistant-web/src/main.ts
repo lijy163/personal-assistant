@@ -5,10 +5,14 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
-import { scheduleRoutePreload } from './router/routePreload';
+
 import './styles/global.css';
 import './styles/performance.css';
 import './styles/calendarFit.css';
+import 'element-plus/theme-chalk/dark/css-vars.css'
+import './styles/night.css'
+import {applyTheme} from './theme'
+router.afterEach(()=>applyTheme())
 
 const app = createApp(App);
 
@@ -17,10 +21,7 @@ app.use(router);
 app.use(ElementPlus, { locale: zhCn });
 app.mount('#app');
 
-scheduleRoutePreload(router, [
-  '/activity', '/checkin', '/dashboard', '/calendar', '/project-workbench', '/life', '/work', '/inbox', '/reminders',
-  '/automation', '/knowledge', '/finance-planning', '/life-management', '/reports',
-]);
+
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {

@@ -1,0 +1,9 @@
+html.dark {--night-text:#e1e9f1;--night-muted:#b0c4d7;--night-accent:#8ad9d2;--night-warning:#ffb189;--night-surface:#192331;--night-tint:#203248;--night-line:#35455b;--surface:#1c2633;--muted:#a7b7cb;--line:#344153;--primary:#8ebdff}
+html.dark body,html.dark .app-frame,html.dark .app-main,html.dark .app-shell{background:#101722!important;color:#e1e8f0}
+html.dark :is(.app-header,.app-sidebar,.mobile-bottom-nav,.app-frame .el-card,.app-frame .panel,.app-frame .card,.app-frame .tile,.app-frame .section-card,.app-frame .el-dialog,.app-frame .stat-card,.app-frame .metric-card,.app-frame .quick-card){background:#192331!important;border-color:#334156!important;color:#e1e8f0!important}
+html.dark :is(.page-title,.brand-title,.el-menu-item,.el-sub-menu__title,.app-main label,.app-main h2,.app-main h3,.app-main h4,.app-main .title,.app-main .label,.app-main .value,.app-main .name,.tool,.search-trigger){color:#dbe8fa!important}
+html.dark :is(.page-desc,.brand-subtitle,.app-main .hint,.app-main .muted){color:#9eb2ca!important}
+html.dark .app-sidebar .is-active{color:#99ccff!important;background:#213652!important}
+html.dark :is(.el-menu,.el-drawer,.el-dialog,.el-table,.el-table tr,.el-table th.el-table__cell){background-color:var(--el-bg-color)}
+html.dark .app-main :is(input,textarea,select){color:var(--el-text-color-primary);background-color:transparent}
+@media(max-width:768px){.app-main{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}.el-dialog{max-width:94vw}.el-message-box{max-width:92vw}.app-frame .el-input__inner,.el-dialog textarea{font-size:16px}.el-dialog__body{overflow-wrap:anywhere}}

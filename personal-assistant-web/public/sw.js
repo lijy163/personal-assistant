@@ -1,47 +1,25 @@
-const CACHE = 'personal-assistant-v5';
-const SHELL = ['/index.html', '/manifest.webmanifest', '/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
-      .then(() => self.skipWaiting()),
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const request = event.request;
-  const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE).then((cache) => cache.put('/index.html', copy)));
-        }
-        return response;
-      }).catch(() => caches.match('/index.html')),
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok && ['script', 'style', 'font', 'image'].includes(request.destination)) {
-        const copy = response.clone();
-        event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
-      }
-      return response;
-    })),
-  );
-});
+const CACHE='personal-assistant-v8'
+const files=['/offline.html','/offline.js','/manifest.webmanifest','/icon.svg','/icons/icon-192.png','/icons/icon-512.png']
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(files))))
+self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting()})
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(const k of await caches.keys())if(k.startsWith('personal-assistant-v')&&k!==CACHE)await caches.delete(k)
+ await self.clients.claim()
+})()))
+self.addEventListener('fetch',e=>{
+ const r=e.request,url=new URL(r.url),p=url.pathname
+ if(r.method!=='GET'||url.origin!==self.location.origin||p.startsWith('/api/')||p.startsWith('/rain7/'))return
+ if(files.includes(p)){
+  e.respondWith(caches.open(CACHE).then(async c=>(await c.match(p))||fetch(r)))
+ }else if(r.mode==='navigate'){
+  e.respondWith(fetch(r).catch(()=>Response.redirect(self.location.origin+'/offline.html',302)))
+ }else if(/^\/assets\/[\w.-]+\.(js|css|woff2)$/.test(p)&&!url.search){
+  e.respondWith((async()=>{
+   const c=await caches.open(CACHE),hit=await c.match(r)
+   if(hit)return hit
+   const res=await fetch(r)
+   if(res.ok&&res.type==='basic')try{await c.put(r,res.clone())}catch{}
+   return res
+  })())
+ }
+})

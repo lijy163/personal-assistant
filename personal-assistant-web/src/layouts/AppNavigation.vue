@@ -25,7 +25,7 @@
       </el-sub-menu>
       <el-sub-menu index="system">
         <template #title><el-icon><Setting /></el-icon><span>系统管理</span></template>
-        <el-menu-item index="/security-audit">安全审计</el-menu-item><el-menu-item index="/scheduler">调度管理</el-menu-item><el-menu-item index="/devlog-tokens">推送令牌</el-menu-item><el-menu-item index="/codex-agents">远程 Codex</el-menu-item><el-menu-item index="/system">系统设置</el-menu-item><el-menu-item index="/operations">部署运维</el-menu-item>
+        <el-menu-item index="/platform">设备与数据</el-menu-item><el-menu-item index="/security-audit">安全审计</el-menu-item><el-menu-item index="/scheduler">调度管理</el-menu-item><el-menu-item index="/devlog-tokens">推送令牌</el-menu-item><el-menu-item index="/codex-agents">远程 Codex</el-menu-item><el-menu-item index="/system">系统设置</el-menu-item><el-menu-item index="/operations">部署运维</el-menu-item>
       </el-sub-menu>
     </el-menu>
   </div>
@@ -33,7 +33,7 @@
 
 <script setup lang="ts">
 import { Calendar, House, Reading, Setting, TrendCharts } from '@element-plus/icons-vue';
-import { computed, onMounted } from 'vue';
+import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { preloadRoutes } from '@/router/routePreload';
 
@@ -45,7 +45,7 @@ const groupRoutes: Record<string, string[]> = {
   tasks: ['/calendar', '/project-workbench', '/life', '/work', '/reminders', '/automation', '/life-management'],
   knowledge: ['/insights','/knowledge', '/learning/plans', '/learning/records', '/learning/summaries', '/learning/growth', '/devlogs', '/blog/manage', '/blog'],
   finance: ['/wealth','/finance', '/finance-planning', '/stocks', '/trading-reviews', '/trading-rules', '/trading-plans', '/gold', '/reports'],
-  system: ['/security-audit', '/scheduler', '/devlog-tokens', '/codex-agents', '/system', '/operations'],
+  system: ['/platform','/security-audit', '/scheduler', '/devlog-tokens', '/codex-agents', '/system', '/operations'],
 };
 const group = computed(() => {
   const path = route.path;
@@ -59,10 +59,11 @@ const openGroups = computed(() => [localStorage.getItem('navigation-open-group')
 
 function handleOpen(index: string) {
   localStorage.setItem('navigation-open-group', index);
-  preloadRoutes(router, groupRoutes[index] ?? []);
+  if(navigator.onLine && !matchMedia('(max-width:768px)').matches)
+    preloadRoutes(router, (groupRoutes[index] ?? []).slice(0,2));
 }
 
-onMounted(() => preloadRoutes(router, groupRoutes[group.value]));
+
 </script>
 
 <style scoped>
