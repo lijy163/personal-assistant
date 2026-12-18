@@ -2,7 +2,7 @@
   <div class="trading-page">
     <div class="hero">
       <div class="hero-copy"><span class="eyebrow">TRADING JOURNAL · DAILY WORKBENCH</span><h2>交易驾驶舱</h2><p>把交易前规则、盘后复盘和次日行动，放进一条可追踪的工作流。</p></div>
-      <div class="hero-actions"><el-button @click="$router.push('/studio?kind=STOCK')">AI 复盘</el-button><el-button type="primary" plain @click="newNote">记录想法</el-button><el-button type="primary" @click="newTrade">新建交易</el-button><el-button @click="$router.push('/trading-plans')">制定次日计划</el-button></div>
+      <div class="hero-actions"><el-button @click="$router.push('/wealth?tab=review')">交易分析</el-button><el-button @click="$router.push('/studio?kind=STOCK')">AI 复盘</el-button><el-button type="primary" plain @click="newNote">记录想法</el-button><el-button type="primary" @click="newTrade">新建交易</el-button><el-button @click="$router.push('/trading-plans')">制定次日计划</el-button></div>
     </div>
     <div class="workflow-strip">
       <div class="workflow-step is-active" @click="tab='review'"><span class="step-index">01</span><div><b>盘后复盘</b><small>记录今天发生了什么</small></div></div>

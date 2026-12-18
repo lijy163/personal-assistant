@@ -31,7 +31,7 @@ import {useRouter} from 'vue-router'
 import {globalSearch,type SearchResult} from '@/api/productivity'
 import {read,write} from './workspace'
 const labels:Record<string,string>={TASK:'待办',INBOX:'收件箱',ACTIVITY:'活动',CALENDAR:'日程',QUICK_NOTE:'随手记',MESSAGE:'消息',REMINDER:'提醒',KNOWLEDGE:'知识',BLOG:'博客',DEVLOG:'开发',LEARNING:'学习',FINANCE:'账单',STOCK:'股票',TRADING_REVIEW:'复盘',TRADE:'交易'}
-const links={个人AI管家:'/butler',AI工作室:'/studio',个人工作台:'/dashboard',日历:'/calendar',消息中心:'/messages',知识库:'/knowledge',博客管理:'/blog/manage'}
+const links={财富中心:'/wealth',个人AI管家:'/butler',AI工作室:'/studio',个人工作台:'/dashboard',日历:'/calendar',消息中心:'/messages',知识库:'/knowledge',博客管理:'/blog/manage'}
 const router=useRouter(),visible=ref(false),box=ref(),list=ref<HTMLElement>(),query=ref(''),type=ref(''),index=ref(0),pending=ref(false),failed=ref(false)
 const term=computed(()=>query.value.trim()),results=ref<SearchResult[]>([]),recent=ref(read<string[]>('search',[]))
 let seq=0,timer:number

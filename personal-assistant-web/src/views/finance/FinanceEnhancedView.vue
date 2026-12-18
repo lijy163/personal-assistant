@@ -4,7 +4,7 @@
       <el-tab-pane label="月度分析" name="overview">
         <div class="toolbar month-toolbar">
           <div>
-            <h2>{{ monthLabel }}收支概览 <el-button @click="$router.push('/studio?kind=FINANCE')">AI 财务分析</el-button></h2>
+            <h2>{{ monthLabel }}收支概览 <el-button @click="$router.push('/wealth?tab=book')">智能记账</el-button> <el-button @click="$router.push('/studio?kind=FINANCE')">AI 财务分析</el-button></h2>
             <span>按标准交易自动汇总，手动记录会即时计入</span>
           </div>
           <div class="analysis-filters">

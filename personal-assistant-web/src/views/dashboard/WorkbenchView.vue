@@ -26,7 +26,7 @@ const names={tasks:'待办事项',events:'今日日程',messages:'最近简报',
 type Card=keyof typeof names
 const defaults=Object.keys(names) as Card[]
 const order=ref(read('order',defaults)),hidden=ref(read<Card[]>('hidden',[]))
-const links:Record<string,string>={'/butler':'个人 AI 管家','/studio':'AI 工作室','/overview':'每日驾驶舱','/checkin':'打卡','/reminders':'提醒','/gold':'金价','/briefs':'AI 自动化','/activity':'活动','/knowledge':'知识库','/blog/manage':'博客管理','/finance':'账单','/work':'工作','/life':'生活','/calendar':'日历','/devlogs':'开发记录','/stocks':'股票','/inbox':'收件箱'}
+const links:Record<string,string>={'/butler':'个人 AI 管家','/studio':'AI 工作室','/overview':'每日驾驶舱','/checkin':'打卡','/reminders':'提醒','/gold':'金价','/briefs':'AI 自动化','/activity':'活动','/knowledge':'知识库','/blog/manage':'博客管理','/wealth':'财富中心','/finance':'账单','/work':'工作','/life':'生活','/calendar':'日历','/devlogs':'开发记录','/stocks':'股票','/inbox':'收件箱'}
 const pins=ref(read('pins',Object.keys(links).slice(0,6)))
 const visits=read<string[]>('visits',[]).filter(path=>links[path]&&!pins.value.includes(path)).slice(0,3)
 watch([order,hidden,pins],()=>{write('order',order.value);write('hidden',hidden.value);write('pins',pins.value)},{deep:true})

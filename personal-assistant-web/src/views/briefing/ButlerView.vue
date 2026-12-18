@@ -18,7 +18,7 @@ const question=ref(''),keyword=ref(''),scopes=ref(['WORK','MEMORY']),parent=ref<
 const today=localTime().slice(0,10),start=ref(today.slice(0,7)+'-01'),end=ref(today),anchor=ref(today)
 const scopeNames={WORK:'工作与学习',MONEY:'收支',TRADE:'股票',NOTES:'知识资料',MEMORY:'记忆'}
 const periods={WEEKLY:'周报',MONTHLY:'月报',QUARTERLY:'季报',YEARLY:'年报'}
-const settings={daily:'早晚报加入个人分析',weekly:'周日 21:00 · 周报',monthly:'每月 1 日 09:00 · 月报',quarterly:'每季度首日 09:15 · 季报',yearly:'元旦 09:30 · 年报',push:'方糖推送定期报告摘要',alerts:'失败、积压、离线及恢复告警'}
+const settings={daily:'早晚报加入个人分析',weekly:'周日 21:00 · 周报',monthly:'每月 1 日 09:00 · 月报',quarterly:'每季度首日 09:15 · 季报',yearly:'元旦 09:30 · 年报',push:'方糖推送定期报告、盘后摘要及账单提醒',alerts:'失败、积压、离线及恢复告警'}
 const statuses:Record<string,string>={WAITING:'等待本机',WORKING:'生成中',DONE:'已完成',FAILED:'失败'}
 const delivery:Record<string,string>={SENT:'摘要已发送',INBOX:'已存入消息中心',PENDING:'等待发送',UNKNOWN:'回执待核对',SENDING:'发送中'}
 const issues:Record<string,string>={offline:'本机离线',backlog:'队列积压',failed:'近期任务异常'}
