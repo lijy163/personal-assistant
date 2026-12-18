@@ -1,0 +1,27 @@
+name: Verify application
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn -B verify
+        working-directory: personal-assistant-server
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: personal-assistant-web/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: personal-assistant-web
+      - run: bash -n deploy/ops/activate.sh && bash -n deploy/ops/release.sh && bash deploy/ops/test-activate.sh && node --check personal-assistant-web/public/sw.js

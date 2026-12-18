@@ -41,16 +41,7 @@ cat >/usr/local/bin/pa-release <<'EOF'
 #!/bin/sh
 exec /usr/bin/sudo -n /usr/local/sbin/pa-activate
 EOF
-cat >/usr/local/sbin/pa-activate <<'EOF'
-#!/bin/bash
-set -euo pipefail
-cd /opt/personal-assistant/deploy
-exec </dev/null
-/usr/bin/docker compose up -d --no-deps --no-build --pull never --wait --wait-timeout 160 backend
-/usr/bin/docker compose up -d --no-deps --no-build --pull never --force-recreate nginx
-curl -fsS http://127.0.0.1:8080/api/system/health >/dev/null
-echo ready
-EOF
+install -o root -g root -m 755 deploy/ops/activate.sh /usr/local/sbin/pa-activate
 chmod 755 /usr/local/bin/pa-release /usr/local/sbin/pa-activate
 echo 'pa-release ALL=(root) NOPASSWD: /usr/local/sbin/pa-activate ""' > /etc/sudoers.d/pa-release
 chmod 440 /etc/sudoers.d/pa-release
