@@ -1,0 +1,32 @@
+databaseChangeLog:
+  - changeSet:
+      id: 052-wealth
+      author: assistant
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE wealth_item(
+                id bigserial PRIMARY KEY,user_id bigint NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+                name varchar(80) NOT NULL,kind text NOT NULL,currency varchar(3) NOT NULL,
+                balance numeric(18,2) NOT NULL CHECK(balance>=0),updated_at timestamp NOT NULL,
+                UNIQUE(user_id,currency,name)
+              );
+              CREATE TABLE wealth_snapshot(
+                user_id bigint NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+                currency varchar(3) NOT NULL,day date NOT NULL, assets numeric(22,2) NOT NULL,
+                debts numeric(22,2) NOT NULL,PRIMARY KEY(user_id,currency,day)
+              );
+              CREATE TABLE portfolio_nav(
+                user_id bigint NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+                day date NOT NULL,equity numeric(18,2) NOT NULL CHECK(equity>0),flow numeric(18,2) NOT NULL,
+                PRIMARY KEY(user_id,day)
+              );
+              CREATE TABLE wealth_notice(
+                user_id bigint NOT NULL REFERENCES user_account(id) ON DELETE CASCADE,
+                notice_key text NOT NULL,created_at timestamp NOT NULL,PRIMARY KEY(user_id,notice_key)
+              );
+              ALTER TABLE assistant_setting ADD COLUMN close_review boolean NOT NULL DEFAULT true,
+                ADD COLUMN money_alerts boolean NOT NULL DEFAULT true;
+              CREATE INDEX wealth_spend_time ON finance_transaction(user_id,direction,transaction_time);
+              CREATE INDEX wealth_trade_time ON trading_execution(user_id,occurred_at);
+              CREATE INDEX wealth_closed ON trading_log(user_id,closed_at) WHERE status='CLOSED';

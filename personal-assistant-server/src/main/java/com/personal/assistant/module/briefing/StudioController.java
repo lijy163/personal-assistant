@@ -27,7 +27,7 @@ public class StudioController {
     public ApiResponse<?> list(){
         return ApiResponse.success(Map.of("jobs",db.queryForList("""
             select id,kind,title,status,created_at,updated_at,draft_id,entry_id,tokens from studio_job
-            where user_id=? and kind not in ('CHAT','REPORT') order by id desc limit 100
+            where user_id=? and kind not in ('CHAT','REPORT','CLOSE','SORT') order by id desc limit 100
             """,uid()),"online",Boolean.TRUE.equals(db.queryForObject(
             "select coalesce(max(last_seen)>?,false) from brief_profile where user_id=?",Boolean.class,BriefService.now().minusMinutes(8),uid()))));
     }

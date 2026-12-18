@@ -124,6 +124,7 @@ def ok(path,body=None,method=None):
  req=u.Request('http://127.0.0.1:8080/api/'+path,None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+token},method=method)
  return json.load(u.urlopen(req,timeout=10)).get('data')
 home=call('butler')
+ok('wealth/settings',dict(closeReview=False,moneyAlerts=False),'PUT')
 assert home['settings']['daily']
 ok('butler/settings',dict(home['settings'],push=False),'PUT')
 memory=dict(kind='偏好',body='少用形容词',enabled=True)
@@ -157,6 +158,48 @@ ok('butler/memory',dict(memory,id=mid,enabled=False))
 assert '少用形容词' not in call('butler/generate',dict(question=question))['material']
 ok('butler/memory/'+str(mid),{},'DELETE')
 print('butler memory, redaction, chat, follow-up, daily and four reports passed',flush=True)
+from datetime import timedelta
+day=now[:10]
+month=day[:7]
+def wealth(unit='CNY'):return call('wealth?currency='+unit+'&month='+month)
+def review():return call('wealth/review?from='+str(datetime.now().date()-timedelta(days=7))+'&to='+day)
+asset=dict(kind='BANK',currency='CNY',name='测试存款',balance=10000)
+ok('wealth/items',asset)
+ok('wealth/items',dict(asset,name='卡账',kind='CARD',balance=1200))
+ok('wealth/items',dict(asset,currency='USD',balance=50))
+assert wealth()['trend'][0]['net']==8800 and wealth('USD')['trend'][0]['net']==50
+item=wealth()['items'][0]['id']
+token=other
+assert not wealth()['items'] and not review()['count']
+deny('wealth/items',dict(asset,id=item))
+token=owner
+ok('wealth/items',dict(asset,id=item,balance=11000))
+assert wealth()['trend'][0]['net']==9800
+assert review()['net']==96 and review()['winRate']==100
+for offset,e,f in [(2,1000,0),(1,1500,500),(0,1200,0)]:
+ ok('wealth/nav',dict(day=str(datetime.now().date()-timedelta(days=offset)),equity=e,flow=f))
+assert review()['maxDrawdown']==20
+cat=call('finance/categories',dict(categoryName='演示支出',direction='EXPENSE',enabled=True))
+for offset in [70,40,10]:
+ call('finance/manual-transactions',dict(accountId=aid,direction='EXPENSE',transactionTime=(datetime.now()-timedelta(days=offset)).strftime('%Y-%m-%dT%H:%M:%S'),merchant='演示订阅',amount=28,description='包月'))
+assert any(r['label']=='演示订阅' for r in wealth()['recurring'])
+tx=wealth()['pending'][0]['id']
+for kind in ['SORT','CLOSE']:
+ req=dict(kind=kind,day=day,currency='CNY')
+ material=call('wealth/generate',req)['material']
+ if kind=='SORT':assert 'amount' not in material and 'account' not in material
+ else:assert 'TEST' in material
+ job=call('wealth/generate',dict(req,preview=material))
+ work=worker(action='claim')
+ assert work['id']==-job
+ answer=json.dumps([dict(id=tx,categoryId=cat)]) if kind=='SORT' else '复盘示例'
+ assert worker(action='complete',id=-job,lease=work['lease'],content=answer,tokens=14)=='DONE'
+ assert call('studio/'+str(job))['status']=='DONE'
+assert len(call('wealth/jobs'))==2
+ok('wealth/confirm/'+str(tx)+'?category='+str(cat),{},'PATCH')
+assert not any(x['id']==tx for x in wealth()['pending'])
+assert not call('studio')['jobs']
+print('wealth: currencies, ownership, net worth, trading, drawdown, subscriptions, AI suggestions and close review passed',flush=True)
 import base64,struct,hmac,hashlib
 creds=dict(username='briefsmoke',password='smoketest-local')
 setup=call('factor/begin',creds)

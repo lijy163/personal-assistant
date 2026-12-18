@@ -32,7 +32,7 @@ public class EastMoneyTradingMarketDataProvider implements TradingMarketDataProv
             "82.push2.eastmoney.com", "48.push2.eastmoney.com"
     };
     private static final String MARKET_URL = "https://push2.eastmoney.com/api/qt/clist/get?pn=%d&pz=" + MARKET_PAGE_SIZE + "&po=1&np=1&fltt=2&invt=2&fid=f3&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f3,f6";
-    private static final String INDEX_URL = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=1.000001,0.399001,0.399006&fields=f3,f6";
+    private static final String INDEX_URL = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=1.000001,0.399001,0.399006&fields=f3,f6,f124";
     private static final String SECTOR_URL = "https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=8&po=1&np=1&fltt=2&invt=2&fid=f3&fs=%s&fields=f12,f14,f3";
     private final ObjectMapper objectMapper;
     private final HttpFetcher httpFetcher;
@@ -89,10 +89,13 @@ public class EastMoneyTradingMarketDataProvider implements TradingMarketDataProv
                     .put("expectedCount", marketQuotes.expectedCount())
                     .put("coverage", coverage(market.size(), marketQuotes.expectedCount()))
                     .put("method", "???????????????");
+            long epoch=indices.path(0).path("f124").asLong(0);
+            LocalDateTime timestamp=epoch>0?LocalDateTime.ofInstant(java.time.Instant.ofEpochSecond(epoch),SHANGHAI):LocalDateTime.now(SHANGHAI);
+            rawNode.put("exchangeTimeVerified",epoch>0 && tradeDate.equals(timestamp.toLocalDate()));
             String raw = rawNode.toString();
             return new MarketSnapshot(shanghai, shenzhen, chinext, rising, falling, flat, limitUp, limitDown,
                     null, null, null, turnover, null, sectors("m:90+t:2"), sectors("m:90+t:3"),
-                    name(), LocalDateTime.now(SHANGHAI), raw);
+                    name(), timestamp, raw);
         } catch (Exception exception) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "东方财富行情采集失败：" + rootMessage(exception));
         }

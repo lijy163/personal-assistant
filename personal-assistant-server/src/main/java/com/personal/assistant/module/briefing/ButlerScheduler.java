@@ -58,7 +58,7 @@ public record ButlerScheduler(JdbcTemplate db,ButlerData data,NotificationServic
             db.update("update studio_job set delivery=? where id=? and user_id=?",state,row.get("id"),uid);
         }
     }
-    private String notify(long uid,String title,String body,String category,boolean push){
+    String notify(long uid,String title,String body,String category,boolean push){
         Long channel=push?db.queryForObject("""
            select min(c.id) from brief_profile p join notification_channel c on c.user_id=p.user_id and c.id=p.channel_id
            where p.user_id=? and p.enabled and c.enabled and c.channel_type='SERVER_CHAN'
