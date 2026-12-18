@@ -1,0 +1,29 @@
+databaseChangeLog:
+  - changeSet:
+      id: 054-insights
+      author: assistant
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              DO $$
+              BEGIN
+                IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='knowledge_entry'::regclass AND conname='uk_knowledge_source' AND pg_get_constraintdef(oid)='UNIQUE (user_id)') THEN
+                  ALTER TABLE knowledge_entry DROP CONSTRAINT uk_knowledge_source, ADD CONSTRAINT uk_knowledge_source UNIQUE(user_id,source_type,source_id);
+                END IF;
+                IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='knowledge_link'::regclass AND conname='uk_knowledge_link' AND pg_get_constraintdef(oid)='UNIQUE (user_id)') THEN
+                  ALTER TABLE knowledge_link DROP CONSTRAINT uk_knowledge_link, ADD CONSTRAINT uk_knowledge_link UNIQUE(user_id,source_entry_id,target_entry_id);
+                END IF;
+              END $$;
+              CREATE TABLE insight_setting(user_id bigint PRIMARY KEY REFERENCES user_account(id) ON DELETE CASCADE,
+                since_at timestamp, reminded date);
+              CREATE TABLE blog_reads(post_id bigint REFERENCES blog_post(id) ON DELETE CASCADE, day date, hits bigint NOT NULL,
+                PRIMARY KEY(post_id,day));
+              CREATE FUNCTION record_article_read() RETURNS trigger LANGUAGE plpgsql AS $$
+              BEGIN
+                INSERT INTO blog_reads VALUES(NEW.id,(now() AT TIME ZONE 'Asia/Shanghai')::date,1)
+                ON CONFLICT(post_id,day) DO UPDATE SET hits=blog_reads.hits+1;
+                RETURN NEW;
+              END $$;
+              CREATE TRIGGER article_read AFTER UPDATE OF view_count ON blog_post FOR EACH ROW
+                WHEN (NEW.status='PUBLISHED' AND NEW.view_count=OLD.view_count+1) EXECUTE FUNCTION record_article_read();

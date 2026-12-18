@@ -12,6 +12,8 @@ docker exec -i "$pg" psql -U postgres -X -v ON_ERROR_STOP=1 <<'SQL'
 create extension pgcrypto;
 insert into user_account(username,password_hash,display_name) values('otherstudio',crypt('smoketest-local',gen_salt('bf')),'other');
 insert into user_account(username,password_hash,display_name) values('briefsmoke',crypt('smoketest-local',gen_salt('bf')),'test');
+insert into dev_log(user_id,fingerprint,title,project_name,task_goal,core_changes,markdown_content,source,occurred_at)
+select id,'demo','文件幂等','演示','避免重复','建立联合约束','token=private_test_value','CODEX',localtimestamp from user_account where username='briefsmoke';
 insert into personal_access_token(user_id,name,token_prefix,token_hash,scope)
 select id,'smoke','pa_pat_isolated',encode(digest('pa_pat_isolated_smoke','sha256'),'hex'),'brief:worker' from user_account where username='briefsmoke';
 insert into trading_log(user_id,stock_code,stock_name,status,planned,closed_at,created_at,updated_at)
@@ -196,6 +198,43 @@ for kind in ['SORT','CLOSE']:
  assert worker(action='complete',id=-job,lease=work['lease'],content=answer,tokens=14)=='DONE'
  assert call('studio/'+str(job))['status']=='DONE'
 assert len(call('wealth/jobs'))==2
+hub=call('insights')
+assert not hub['automatic']
+log=hub['logs'][0]['id']
+token=other
+deny('insights',dict(log=log))
+deny('insights/source?ref=D-'+str(log))
+token=owner
+assert call('insights/search?q='+quote('重复'))
+def insight(req,answer):
+ material=call('insights',req)['material']
+ assert 'private_test_value' not in material
+ deny('insights',dict(req,material='invalid'))
+ job=call('insights',dict(req,material=material))
+ claim=worker(action='claim')
+ assert claim['id']==-job,claim['kind']
+ assert worker(action='complete',id=-job,lease=claim['lease'],content=json.dumps(answer,ensure_ascii=False),tokens=10)=='DONE'
+ return call('studio/'+str(job))
+call('knowledge',dict(title='文件幂等',markdownContent='示例',tags='数据库,文件幂等'))
+note=insight(dict(log=log),dict(title='文件幂等',problem='重复',solution='约束',check='模拟',reason='可复用',tags='数据库,文件幂等',worth=True))
+assert note['entry_id'] and call('insights')['links']
+claim=worker(action='claim')
+assert claim['kind']=='BLOG'
+article=dict(summary='摘要测试',tags='文件,数据库',seo='描述测试',body='技术正文')
+assert worker(action='complete',id=claim['id'],lease=claim['lease'],content=json.dumps(article,ensure_ascii=False),tokens=11)=='DONE'
+post=call('insights')['jobs'][0]['draft_id']
+url='blog/admin/posts/'+str(post)
+draft=call(url)
+assert draft['status']=='DRAFT' and draft['summary']=='摘要测试' and draft['seoDescription']=='描述测试'
+call(url+'/publish',{})
+call('public/blog/posts/'+draft['slug']+'?site=WORK')
+assert call('insights')['trend'][-1]['hits']==1
+ref='D-'+str(log)
+assert ref in insight(dict(question='如何避免重复'),[dict(ref=ref,reason='防止重复')])['result']
+call('insights/automatic?enabled=true',{},'PUT')
+assert call('insights')['automatic']
+call('insights/automatic?enabled=false',{},'PUT')
+print('insights: isolation, masking, extraction, links, SEO draft, visits and semantic recall passed',flush=True)
 # Import a synthetic CSV twice within the same preview, then a second overlapping export.
 def upload(platform,number):
  boundary='PAWealthBoundary'
@@ -217,7 +256,7 @@ assert len(call('finance-planning/templates'))==2
 print('two imports, same-batch deduplication, distinct templates, budgets and dated snapshots passed',flush=True)
 ok('wealth/confirm/'+str(tx)+'?category='+str(cat),{},'PATCH')
 assert not any(x['id']==tx for x in wealth()['pending'])
-assert not call('studio')['jobs']
+assert [x['kind'] for x in call('studio')['jobs']]==['BLOG']
 print('wealth: currencies, ownership, net worth, trading, drawdown, subscriptions, AI suggestions and close review passed',flush=True)
 import base64,struct,hmac,hashlib
 creds=dict(username='briefsmoke',password='smoketest-local')

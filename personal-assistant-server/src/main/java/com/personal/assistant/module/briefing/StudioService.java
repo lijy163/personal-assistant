@@ -17,7 +17,9 @@ public class StudioService {
     private final BlogService blogs;
     private final KnowledgeService knowledge;
     private final StudioMaterial source;
-    public StudioService(JdbcTemplate db,BlogService blogs,KnowledgeService knowledge,StudioMaterial source){
+    private final InsightService insights;
+    public StudioService(JdbcTemplate db,BlogService blogs,KnowledgeService knowledge,StudioMaterial source,InsightService insights){
+        this.insights=insights;
         this.db=db;this.blogs=blogs;this.knowledge=knowledge;this.source=source;
     }
     @Transactional
@@ -54,7 +56,7 @@ public class StudioService {
     @Transactional
     public String finish(long uid,Worker w){
         if(w.lease()==null||w.id()==null||w.id()>=0)throw invalid("缺少凭证");
-        var rows=db.queryForList("select kind,title,attempts from studio_job where user_id=? and id=? and status='WORKING' and lease=? for update",
+        var rows=db.queryForList("select kind,title,attempts,material from studio_job where user_id=? and id=? and status='WORKING' and lease=? for update",
                 uid,-w.id(),w.lease());
         if(rows.isEmpty())return "STALE";
         var job=rows.get(0);
@@ -67,9 +69,21 @@ public class StudioService {
         if(!"complete".equals(w.action())||text==null||text.isBlank()||text.length()>6000||text.contains("![")
             ||w.tokens()==null||w.tokens()<0||w.tokens()>10000000)throw invalid("无效的分析结果");
         Long draft=null;
+        if("RECALL".equals(job.get("kind")))text=insights.ranked(text,(String)job.get("material"));
+        if("LEARN".equals(job.get("kind"))){
+            var note=insights.learn(uid,-w.id(),text,(String)job.get("material"));
+            db.update("update studio_job set entry_id=? where id=? and user_id=?",note.entry(),-w.id(),uid);
+            text=note.body();
+        }
         if("BLOG".equals(job.get("kind"))){
-            draft=blogs.create(uid,new BlogPostRequest((String)job.get("title"),"studio-"+UUID.randomUUID(),null,
-                    text,null,"技术笔记",null,false,null,null,"WORK"));
+            String title=(String)job.get("title"),summary=InsightService.cut(text,150),tags="技术笔记",seo=summary;
+            if(text.startsWith("{")){
+                var data=insights.parse(text);
+                summary=insights.field(data,"summary",300);tags=insights.field(data,"tags",180);
+                seo=insights.field(data,"seo",180);text=insights.field(data,"body",4900);
+            }
+            draft=blogs.create(uid,new BlogPostRequest(title,"studio-"+UUID.randomUUID(),summary,
+                    text,null,"技术笔记",tags,false,title,seo,"WORK"));
         }
         db.update("update studio_job set status='DONE',result=?,tokens=?,draft_id=?,updated_at=?,lease=null where id=? and user_id=?",
                 text,w.tokens(),draft,now(),-w.id(),uid);
