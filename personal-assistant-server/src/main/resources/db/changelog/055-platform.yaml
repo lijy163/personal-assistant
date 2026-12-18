@@ -11,7 +11,7 @@ databaseChangeLog:
                 created_at timestamptz NOT NULL DEFAULT now(), seen_at timestamptz NOT NULL DEFAULT now(),
                 expires_at timestamptz NOT NULL
               );
-              CREATE INDEX session_user ON login_session(user_id,expires_at);
+              CREATE INDEX idx_login_session_owner ON login_session(user_id,expires_at);
               CREATE TABLE portable_receipt (
                 user_id bigint REFERENCES user_account(id) ON DELETE CASCADE, key text NOT NULL,
                 created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(user_id,key)
