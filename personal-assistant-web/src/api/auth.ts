@@ -1,6 +1,6 @@
 import http from './http';
 
-export interface LoginRequest { username: string; password: string; }
+export interface LoginRequest { username: string; password: string; code?: string; }
 export interface LoginResponse { token: string; username: string; displayName: string; userId: number; }
 
 export function login(data: LoginRequest) {

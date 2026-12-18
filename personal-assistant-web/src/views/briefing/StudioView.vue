@@ -35,6 +35,14 @@ watch(()=>route.query.kind,k=>{
  title.value='';snap.value=undefined
 },{immediate:true})
 watch(request,()=>{snap.value=undefined},{flush:'sync'})
+watch(()=>route.query.source,async refId=>{
+ if(typeof refId!=='string'||!/^K-\d+$/.test(refId)||kind.value!=='BLOG')return
+ const {data}=await http.get<unknown,{data:{id:number;title:string;markdownContent:string}[]}>('/knowledge')
+ const item=data.find(x=>'K-'+x.id===refId)
+ if(!item){ElMessage.warning('请从资料中搜索刚保存的知识条目');return}
+ chosen.value=[{ref:refId,title:item.title,snippet:item.markdownContent.slice(0,120)}]
+ title.value=item.title.slice(0,160)
+},{immediate:true})
 async function find(){
  const id=++searchId
  finding.value=true

@@ -176,3 +176,33 @@ token=call('auth/login',dict(creds,code=setup['recovery']))['token']
 assert not call('factor')['enabled']
 print('TOTP activation, prior-session revocation, login, replay and emergency reset passed')
 PY
+# Exercise only the isolated database. No external channels are installed.
+studio_sql(){ docker exec -i "$pg" psql -U postgres -X -qAt -v ON_ERROR_STOP=1 "$@"; }
+studio_sql <<'SQL'
+begin;
+update brief_profile set last_seen=localtimestamp-interval '40 minutes';
+update studio_job set delivery='PENDING',period_key='TEST' where id=(select max(id) from studio_job where kind='REPORT');
+update studio_job set status='FAILED',updated_at=localtimestamp where kind='CHAT';
+insert into studio_job(user_id,kind,title,material,created_at,updated_at)
+  select user_id,'CHAT','测试积压','{}',localtimestamp-interval '20 minutes',localtimestamp from brief_profile;
+commit;
+SQL
+for i in {1..40}; do
+  if [[ $(studio_sql -c "select count(*) from assistant_incident") == 3 ]]; then break; fi
+  sleep 2
+done
+[[ $(studio_sql -c "select count(*) from assistant_incident") == 3 ]]
+[[ $(studio_sql -c "select count(*) from notification_log where category='REPORT'") == 1 ]]
+[[ $(studio_sql -c "select count(*) from notification_log where category='AI_ALERT'") == 3 ]]
+echo 'scheduled inbox summary, offline, backlog and failure alerts passed'
+studio_sql <<'SQL'
+update brief_profile set last_seen=localtimestamp;
+update studio_job set status='DONE' where status='WAITING';
+SQL
+for i in {1..40}; do
+  if [[ $(studio_sql -c "select count(*) from notification_log where category='AI_ALERT'") == 5 ]]; then break; fi
+  sleep 2
+done
+[[ $(studio_sql -c "select count(*) from notification_log where category='AI_ALERT'") == 5 ]]
+[[ $(studio_sql -c "select count(*) from notification_log where category='REPORT'") == 1 ]]
+echo 'recovery and notification deduplication passed'

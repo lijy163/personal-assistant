@@ -30,7 +30,7 @@ import {useRouter,useRoute} from 'vue-router'
 import http from '@/api/http'
 import MarkdownContent from '@/components/MarkdownContent.vue'
 import {labels,dt} from './shared'
-const router=useRouter(),categories=['MORNING','TECH','EVENING','WEATHER','NOTICE','HISTORY']
+const router=useRouter(),categories=['REPORT','AI_ALERT','MORNING','TECH','EVENING','WEATHER','NOTICE','HISTORY']
 const category=ref(''),filter=ref('ALL'),query=ref(''),page=ref(1),items=ref<any[]>([]),detail=ref<any>(),total=ref(0),unread=ref(0)
 let serial=0
 async function load(){

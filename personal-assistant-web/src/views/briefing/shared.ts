@@ -1,2 +1,2 @@
-export const labels:Record<string,string>={MORNING:'每日早报',EVENING:'每日晚报',TECH:'技术资讯',WEATHER:'深圳天气',NOTICE:'其他通知',HISTORY:'历史回执',TASK:'待办',CALENDAR:'日程',AI:'OpenAI',JAVA:'Spring / Java',GITHUB:'GitHub · Hacker News'}
+export const labels:Record<string,string>={REPORT:'综合报告',AI_ALERT:'AI 告警',MORNING:'每日早报',EVENING:'每日晚报',TECH:'技术资讯',WEATHER:'深圳天气',NOTICE:'其他通知',HISTORY:'历史回执',TASK:'待办',CALENDAR:'日程',AI:'OpenAI',JAVA:'Spring / Java',GITHUB:'GitHub · Hacker News'}
 export function dt(s?:string){if(!s)return '暂无';return new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}
