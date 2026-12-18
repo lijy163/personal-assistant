@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 053-finance-keys
+      author: assistant
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              DO $$
+              BEGIN
+                SET LOCAL lock_timeout = '5s';
+                IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='finance_import_batch'::regclass
+                    AND conname='uk_finance_batch_file' AND pg_get_constraintdef(oid)='UNIQUE (user_id)') THEN
+                  ALTER TABLE finance_import_batch DROP CONSTRAINT uk_finance_batch_file,
+                    ADD CONSTRAINT uk_finance_batch_file UNIQUE (user_id,account_id,file_hash);
+                END IF;
+                IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='generated_report'::regclass
+                    AND conname='uk_generated_report_period' AND pg_get_constraintdef(oid)='UNIQUE (user_id)') THEN
+                  ALTER TABLE generated_report DROP CONSTRAINT uk_generated_report_period,
+                    ADD CONSTRAINT uk_generated_report_period UNIQUE (user_id,report_type,period_start,period_end);
+                END IF;
+                IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='finance_budget'::regclass
+                    AND conname='uk_finance_budget_period' AND pg_get_constraintdef(oid)='UNIQUE (user_id)') THEN
+                  ALTER TABLE finance_budget DROP CONSTRAINT uk_finance_budget_period,
+                    ADD CONSTRAINT uk_finance_budget_period UNIQUE NULLS NOT DISTINCT (user_id,period_type,period_key,category_id);
+                END IF;
+                IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='finance_net_worth_snapshot'::regclass
+                    AND conname='uk_net_worth_date' AND pg_get_constraintdef(oid)='UNIQUE (user_id)') THEN
+                  ALTER TABLE finance_net_worth_snapshot DROP CONSTRAINT uk_net_worth_date,
+                    ADD CONSTRAINT uk_net_worth_date UNIQUE (user_id,snapshot_date);
+                END IF;
+                IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='finance_import_template'::regclass
+                    AND conname='uk_finance_import_template_name' AND pg_get_constraintdef(oid)='UNIQUE (user_id)') THEN
+                  ALTER TABLE finance_import_template DROP CONSTRAINT uk_finance_import_template_name,
+                    ADD CONSTRAINT uk_finance_import_template_name UNIQUE (user_id,name);
+                END IF;
+              END $$;

@@ -208,7 +208,13 @@ def upload(platform,number):
  assert call('finance/imports/'+str(result['batchId'])+'/confirm',{})==1
 upload('ALIPAY','A10001')
 upload('WECHAT','W10001')
-print('two synthetic import formats and same-batch deduplication passed',flush=True)
+for i in [0,1]:
+ call('finance-planning/net-worth',dict(snapshotDate=str(datetime.now().date()-timedelta(days=i)),totalAssets=5000,totalLiabilities=400,details={}))
+ call('finance-planning/templates',dict(name='演示'+str(i),platform='ALIPAY',mapping={'金额':'amount'}))
+ call('finance-planning/budgets',dict(periodType='MONTHLY',periodKey=month,categoryId=cat if i else None,amount=500,alertPercent=80))
+assert len(wealth()['legacy'])==2 and len(wealth()['budgets'])==2
+assert len(call('finance-planning/templates'))==2
+print('two imports, same-batch deduplication, distinct templates, budgets and dated snapshots passed',flush=True)
 ok('wealth/confirm/'+str(tx)+'?category='+str(cat),{},'PATCH')
 assert not any(x['id']==tx for x in wealth()['pending'])
 assert not call('studio')['jobs']
