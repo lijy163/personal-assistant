@@ -112,7 +112,7 @@ public record PortfolioReview(JdbcTemplate db) {
             """,uid,a,b);
         var watch=db.queryForList("""
             select stock_code,stock_name,latest_price,change_percent,quote_time from stock_watch_item
-            where user_id=? and enabled and quote_time>=? and quote_time<? and change_percent is not null
+            where user_id=? and enabled and market='CN' and quote_time>=? and quote_time<? and change_percent is not null
             order by abs(change_percent) desc,id limit 15
             """,uid,day.atTime(15,0),b);
         data.put("date",day.toString());data.put("market",market);data.put("fills",fills);data.put("watch",watch);

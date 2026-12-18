@@ -196,6 +196,19 @@ for kind in ['SORT','CLOSE']:
  assert worker(action='complete',id=-job,lease=work['lease'],content=answer,tokens=14)=='DONE'
  assert call('studio/'+str(job))['status']=='DONE'
 assert len(call('wealth/jobs'))==2
+# Import a synthetic CSV twice within the same preview, then a second overlapping export.
+def upload(platform,number):
+ boundary='PAWealthBoundary'
+ row=now[:10]+' 08:00:00,支出,35.50,演示超市,'+number+'\r\n'
+ csv='交易时间,收/支,金额,交易对方,交易单号\r\n'+row+row
+ body=('--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="test.csv"\r\nContent-Type: text/csv\r\n\r\n'+csv+'\r\n--'+boundary+'--\r\n').encode('utf-8')
+ req=u.Request('http://127.0.0.1:8080/api/finance/imports/preview?accountId='+str(aid)+'&platform='+platform,body,headers={'Content-Type':'multipart/form-data; boundary='+boundary,'Authorization':'Bearer '+token})
+ result=json.load(u.urlopen(req,timeout=10))['data']
+ assert result['duplicateCount']==1 and not result['invalidCount']
+ assert call('finance/imports/'+str(result['batchId'])+'/confirm',{})==1
+upload('ALIPAY','A10001')
+upload('WECHAT','W10001')
+print('two synthetic import formats and same-batch deduplication passed',flush=True)
 ok('wealth/confirm/'+str(tx)+'?category='+str(cat),{},'PATCH')
 assert not any(x['id']==tx for x in wealth()['pending'])
 assert not call('studio')['jobs']
@@ -226,6 +239,7 @@ begin;
 update brief_profile set last_seen=localtimestamp-interval '40 minutes';
 update studio_job set delivery='PENDING',period_key='TEST' where id=(select max(id) from studio_job where kind='REPORT');
 update studio_job set status='FAILED',updated_at=localtimestamp where kind='CHAT';
+update studio_job set delivery='PENDING',period_key='CLOSE-'||current_date where kind='CLOSE';
 insert into studio_job(user_id,kind,title,material,created_at,updated_at)
   select user_id,'CHAT','测试积压','{}',localtimestamp-interval '20 minutes',localtimestamp from brief_profile;
 commit;
@@ -248,4 +262,9 @@ for i in {1..40}; do
 done
 [[ $(studio_sql -c "select count(*) from notification_log where category='AI_ALERT'") == 5 ]]
 [[ $(studio_sql -c "select count(*) from notification_log where category='REPORT'") == 1 ]]
-echo 'recovery and notification deduplication passed'
+for i in {1..35}; do
+  if [[ $(studio_sql -c "select count(*) from notification_log where category='CLOSE'") == 1 ]]; then break; fi
+  sleep 2
+done
+[[ $(studio_sql -c "select count(*) from notification_log where category='CLOSE'") == 1 ]]
+echo 'recovery, close summary and notification deduplication passed'
